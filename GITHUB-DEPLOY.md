@@ -1,7 +1,7 @@
 # GitHub → Vercel
 
 ## Intended configuration
-- Private repository: `trantankhaii/pawparty` (not created yet).
+- Private repository: `trantankhaii/pawparty` (created and connected).
 - Existing Vercel project: `pawparty`, ID `prj_0Ub1WNcpmTFlnLK1FHsnfQFeiyWl`.
 - Production branch: `main`.
 - Root directory: repository root. Use the committed `vercel.json`.
@@ -20,4 +20,6 @@ Keep `MONGODB_URI` in Vercel Environment Variables, not in the repository. Use a
 4. Create four test players, join one room, check private cards and settlement.
 5. Push a small reviewed change and confirm a new Vercel deployment references that Git commit.
 
-Current status: Vercel has an inline source deployment. Git auto-deploy and MongoDB setup have not yet been verified.
+Current status: Repository created and connected to the existing Vercel project. This commit verifies push-triggered deployment. MongoDB provisioning remains blocked by organization AI-client access.
+
+
