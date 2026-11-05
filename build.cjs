@@ -1,0 +1,1 @@
+const fs=require('node:fs'),path=require('node:path');const dest=path.join(__dirname,'public');fs.mkdirSync(dest,{recursive:true});for(const name of ['index.html','style.css','mobile.css','app.js','online.js','rules.js','scene.js'])fs.copyFileSync(path.join(__dirname,name),path.join(dest,name));console.log('Built 7 public assets; server files and secrets excluded.');
