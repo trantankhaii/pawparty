@@ -20,7 +20,7 @@ function make(tag,className,text){
 }
 function renderRoom(room){
   const article=make('article','room-row');
-  const status=make('div','room-status',room.locked?'🔒 Mật khẩu':'🟢 Công khai');
+  const status=make('div','room-status',(room.mode==='skill'?'✨ Thần Bài':'♣ Tiến lên')+' · '+(room.locked?'🔒 Mật khẩu':'🟢 Công khai'));
   const title=make('strong','room-row-title',room.name||'Bàn không tên');
   const meta=make('div','room-row-meta');
   meta.append(make('span','',room.playerCount+'/4 người'),make('span','',room.bet.toLocaleString('vi-VN')+' xu'));
@@ -36,6 +36,7 @@ async function refresh(){
   const v=$('roomBetFilter')?.value;
   if(v&&v!=='all')params.set(v==='100'?'betMax':'betMin',v);
   if($('roomUnlockedOnly')?.checked)params.set('unlockedOnly','true');
+  const gameMode=$('roomModeFilter')?.value;if(gameMode&&gameMode!=='all')params.set('mode',gameMode);
   list.replaceChildren(make('p','room-loading','Đang cập nhật danh sách phòng…'));
   try{
     const response=await fetch('/api/rooms?'+params,{cache:'no-store'});
@@ -78,6 +79,7 @@ function open(roomCode=null){
 tabs.forEach(b=>b.addEventListener('click',()=>showPanel(b.dataset.roomTab)));
 $('roomRefresh')?.addEventListener('click',refresh);
 $('roomBetFilter')?.addEventListener('change',()=>{current=1;refresh()});
+$('roomModeFilter')?.addEventListener('change',()=>{current=1;refresh()});
 $('roomUnlockedOnly')?.addEventListener('change',()=>{current=1;refresh()});
 $('roomPrev')?.addEventListener('click',()=>{current=Math.max(1,current-1);refresh()});
 $('roomNext')?.addEventListener('click',()=>{if(hasMore){current++;refresh()}});
