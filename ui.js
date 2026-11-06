@@ -13,7 +13,7 @@ function card(id,selected=false){
   const bottom=document.createElement('span');bottom.className='card-corner card-corner-bottom';bottom.textContent=rank+' '+suit;
   b.append(top,mark,bottom);return b;
 }
-function closeMenu(){};document.getElementById('actionDock')?.remove();
+function closeMenu(){}
 let quality='auto';try{const v=localStorage.getItem('paw-v8-graphics');if(['auto','low','high'].includes(v))quality=v}catch{}
 const gfx=document.getElementById('graphicsQuality');if(gfx){gfx.value=quality;gfx.addEventListener('change',()=>{quality=gfx.value;try{localStorage.setItem('paw-v8-graphics',quality)}catch{};window.location?.reload?.()})}
 window.PawUI={card,closeMenu,quality,label:id=>ranks[Math.floor(id/4)]+' '+suits[id%4]};
