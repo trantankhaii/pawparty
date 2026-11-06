@@ -328,3 +328,21 @@ header{position:relative;z-index:20}
 }
 @media(max-height:540px) and (orientation:landscape){.god-hud{bottom:54px;left:8px;right:auto;width:40vw}.god-hud-cards{max-height:90px}.god-inline-card{min-height:76px}.god-dest-picker{left:5px;transform:none;max-width:65vw}.god-dest-grid{max-height:45dvh}}
 @media(prefers-reduced-motion:reduce){#players.picking-target .player{animation:none}}
+
+
+/* V9.2 — live tabletop ability impacts, never intercept card input */
+.skill-fx-layer{position:absolute;inset:0;pointer-events:none;z-index:17;overflow:hidden}
+.skill-fx{position:absolute;transform:translate(-50%,-50%);pointer-events:none;isolation:isolate;animation:skillFxRise 1.4s ease-out both}
+.skill-fx-tag{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:106px;border-radius:14px;border:2px solid #ffefc7b8;background:linear-gradient(145deg,#21392def,#10242af0);padding:8px 12px;box-shadow:0 0 22px #000b,0 0 30px #f3d6b366;transform:rotate(-3deg)}
+.skill-fx-tag img{width:75px;height:70px;object-fit:cover;border-radius:8px;filter:drop-shadow(0 3px 8px #0008)}
+.skill-fx-tag strong{font-size:clamp(12px,1.4vw,21px);color:#fff4b4;text-align:center;white-space:nowrap;text-shadow:0 2px 9px #000}
+.skill-fx-tag small{font-size:12px;font-weight:900;color:#93f2ff}
+.skill-fx-punch .skill-fx-tag{border-color:#ffb87b;box-shadow:0 0 40px #ff8a597b;animation:skillImpact .42s ease-out}
+.skill-fx-splash .skill-fx-tag{border-color:#8dfff8;box-shadow:0 0 45px #50d9f36b}
+.skill-fx-legend .skill-fx-tag{border-color:#eac28b;box-shadow:0 0 60px #fbd47bb6}
+.skill-fx-spark{position:absolute;width:8px;height:8px;border-radius:50%;left:calc(50% - 4px);top:calc(50% - 4px);animation:skillSpark 1.15s ease-out both;filter:drop-shadow(0 0 7px currentColor)}
+@keyframes skillFxRise{0%{opacity:0;transform:translate(-50%,-40%) scale(.5)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}65%{opacity:1;transform:translate(-50%,-55%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.92)}}
+@keyframes skillImpact{0%{transform:scale(.4) rotate(-18deg)}55%{transform:scale(1.3) rotate(8deg)}100%{transform:scale(1) rotate(-3deg)}}
+@keyframes skillSpark{0%{opacity:1;transform:rotate(var(--ang)) translateX(0) scale(1)}100%{opacity:0;transform:rotate(var(--ang)) translateX(var(--dist)) scale(.2)}}
+@media(max-width:650px){.skill-fx-tag{padding:5px 8px}.skill-fx-tag img{width:54px;height:54px}.skill-fx-tag strong{font-size:11px}.skill-fx-tag small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.skill-fx,.skill-fx-spark,.skill-fx-punch .skill-fx-tag{animation-duration:.1s!important}}
