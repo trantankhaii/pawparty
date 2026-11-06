@@ -2,7 +2,7 @@ const {MongoClient}=require('mongodb');
 async function initialize(){
  if(!process.env.MONGODB_URI)throw Error('MONGODB_URI is required');
  const client=new MongoClient(process.env.MONGODB_URI);
- try{await client.connect();const db=client.db('pawparty');
+ try{await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||'pawparty');
   for(const name of ['users','rooms','registrationLimits','inventories','shopTransactions']){
    if(!await db.listCollections({name}).hasNext()){
     try{await db.createCollection(name)}catch(e){if(e.code!==48)throw e;}
