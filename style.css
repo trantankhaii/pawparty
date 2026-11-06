@@ -155,3 +155,18 @@ header{position:relative;z-index:20}
 @media(max-width:860px){.lobby-hero{grid-template-columns:1fr}.lobby-stage{min-height:360px}.lobby-dashboard{grid-template-columns:1fr 1fr}.v8-lobby{padding:24px 4%}}
 @media(max-width:600px){.lobby-dashboard{grid-template-columns:1fr}.lobby-hero{gap:10px}.lobby-stage{min-height:300px}.hero-copy h1{font-size:52px}.lobby-cta button{flex:1 1 180px}.stage-shelves{font-size:28px}.lobby-stage .bigcat{font-size:100px}.room-dialog{padding:17px 15px}.room-dialog-head h2{font-size:20px}.room-tabs button{font-size:10px}.room-list{grid-template-columns:1fr}.room-row{padding:12px}.room-browser-footer{flex-direction:column}.special-banner{top:26%;max-width:92vw;white-space:normal}}
 @media(prefers-reduced-motion:reduce){.npc-g,.special-banner{animation:none!important}}
+
+
+/* V8 audio mixer and accessible game overlays */
+.gameTools{position:relative}
+#soundSettings{padding:10px 12px;font-size:16px;background:#1f3d33;border:1px solid #a4c29c66}
+.audio-panel{position:absolute;z-index:25;right:2%;top:75px;width:min(270px,92vw);border-radius:16px;border:1px solid #b7c59677;background:#142a23ef;backdrop-filter:blur(15px);box-shadow:0 15px 35px #0009;padding:17px}
+.audio-panel[hidden]{display:none}
+.audio-panel strong{font-size:13px}
+.audio-panel label{font-size:11px;margin:15px 0;color:#d6e2d2}
+.audio-panel input[type=range]{margin-top:8px;accent-color:#d3efa5;padding:0;border:0;min-height:22px}
+#center{top:32%;width:min(90%,850px)}
+#tableComboLabel{font-size:12px;margin-top:8px;display:block;pointer-events:none}
+#hand3dHint{bottom:89px}
+@media(max-width:700px){.gamebar .gameTools{gap:4px}#soundSettings{padding:7px;font-size:13px}.audio-panel{top:55px;right:8px;width:min(235px,90vw)}#center{top:31%}#tableComboLabel{font-size:10px;max-width:90vw}}
+@media(max-height:540px) and (orientation:landscape){.audio-panel{top:40px}.special-banner{top:25%}#center{top:24%}}
