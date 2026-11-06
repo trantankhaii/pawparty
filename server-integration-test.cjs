@@ -1,0 +1,133 @@
+'use strict';
+const assert=require('node:assert/strict');
+const Module=require('node:module');
+const maps={users:new Map(),rooms:new Map(),registrationLimits:new Map(),inventories:new Map(),shopTransactions:new Map()};
+function clone(x){return structuredClone(x)}
+function get(obj,key){return key.split('.').reduce((o,k)=>o?.[k],obj)}
+function matches(doc,query){
+  return Object.entries(query).every(([key,val])=>{
+    if(key==='$or')return val.some(q=>matches(doc,q));
+    const actual=get(doc,key);
+    if(val&&typeof val==='object'&&!Array.isArray(val)&&!(val instanceof Date)){
+      if('$exists' in val&&(actual!==undefined)!==val.$exists)return false;
+      if('$gte' in val&&!(actual>=val.$gte))return false;
+      if('$lte' in val&&!(actual<=val.$lte))return false;
+      if('$ne' in val&&(Array.isArray(actual)?actual.includes(val.$ne):actual===val.$ne))return false;
+      if('$in' in val&&!val.$in.includes(actual))return false;
+      return true;
+    }
+    return actual===val;
+  });
+}
+function patch(doc,update,insert=false){
+  if(insert&&update.$setOnInsert)Object.assign(doc,clone(update.$setOnInsert));
+  if(update.$set)for(const [k,v] of Object.entries(update.$set))doc[k]=clone(v);
+  if(update.$inc)for(const [k,v] of Object.entries(update.$inc))doc[k]=(doc[k]||0)+v;
+  if(update.$addToSet)for(const [k,v] of Object.entries(update.$addToSet)){doc[k]??=[];if(!doc[k].includes(v))doc[k].push(v)}
+}
+function coll(name){
+  return {
+    async createIndex(){return name+'-idx'},
+    async insertOne(document){const m=maps[name];if(m.has(document._id))throw Error('duplicate');m.set(document._id,clone(document));return {insertedId:document._id}},
+    async findOne(query){const match=[...maps[name].values()].find(d=>matches(d,query));return match?clone(match):null},
+    async updateOne(query,update,opts={}){
+      const m=maps[name];let doc=[...m.values()].find(d=>matches(d,query)),existed=!!doc;
+      if(!doc&&opts.upsert){doc={_id:query._id};patch(doc,update,true);m.set(doc._id,doc)}
+      else if(doc)patch(doc,update);
+      return {matchedCount:existed?1:0,modifiedCount:existed?1:0,upsertedCount:!existed&&doc?1:0};
+    },
+    async findOneAndUpdate(query,update,opts={}){
+      const m=maps[name];let doc=[...m.values()].find(d=>matches(d,query));
+      if(!doc&&opts.upsert){doc={_id:query._id};patch(doc,update,true);m.set(doc._id,doc)}
+      else if(doc)patch(doc,update);
+      return doc?clone(doc):null;
+    },
+    async updateMany(query,update){let count=0;for(const doc of maps[name].values())if(matches(doc,query)){patch(doc,update);count++}return {modifiedCount:count}},
+    async replaceOne(query,document){if(!maps[name].has(query._id))throw Error('Missing replacement');maps[name].set(query._id,clone(document));return {modifiedCount:1}},
+    async deleteOne(query){return {deletedCount:maps[name].delete(query._id)?1:0}},
+    find(query){
+      let results=[...maps[name].values()].filter(d=>matches(d,query)).map(clone);
+      return {sort(spec){const [key,dir]=Object.entries(spec)[0];results.sort((a,b)=>(get(a,key)>get(b,key)?1:get(a,key)<get(b,key)?-1:0)*dir);return this},
+        skip(n){results=results.slice(n);return this},limit(n){results=results.slice(0,n);return this},async toArray(){return results}};
+    }
+  };
+}
+class MongoClient{
+ async connect(){return this}
+ db(){return {collection:coll}}
+ startSession(){return {
+   async withTransaction(fn){const backup=Object.fromEntries(Object.entries(maps).map(([name,m])=>[name,clone(m)]));try{return await fn()}catch(e){for(const [name,m] of Object.entries(backup))maps[name]=m;throw e}},
+   async endSession(){}
+ }}
+}
+process.env.MONGODB_URI='mongodb://mockhost:27017';
+process.env.MONGODB_DB_NAME='pawparty_integration_test';
+const prev=Module.prototype.require;
+Module.prototype.require=function(id){return id==='mongodb'?{MongoClient}:prev.apply(this,arguments)};
+const handler=require('./server.cjs');Module.prototype.require=prev;
+async function call(method,path,body,token){
+  let status=0,payload='',responseHeaders={};
+  const req={method,url:path,headers:{...(token?{authorization:'Bearer '+token}:{})},socket:{remoteAddress:'127.0.0.1'},body:method==='POST'?body:undefined};
+  const res={setHeader(){},writeHead(n,h){status=n;responseHeaders=h||{}},end(data){payload=data||''}};
+  await handler(req,res);
+  let result;try{result=JSON.parse(payload)}catch{result={raw:payload}}
+  return {status,result};
+}
+async function success(method,path,body,token){
+  const r=await call(method,path,body,token);
+  assert.equal(r.status,200,method+' '+path+' '+JSON.stringify(r.result));return r.result;
+}
+async function main(){
+  const health=await success('GET','/api/health');assert.equal(health.database,'ready');
+  const auth=[];
+  for(let i=0;i<4;i++){const r=await success('POST','/api/register',{name:'Player'+i});assert(r.token);auth.push(r.token)}
+  const shop=await success('GET','/api/shop',null,auth[0]);assert.equal(shop.skills.length,6);assert.equal(shop.skins.length,20);
+  const purchased=await success('POST','/api/shop/buy',{type:'skill',itemId:'peek_cards',idempotencyKey:'integration-buy-001'},auth[0]);
+  assert.equal(purchased.balance,6000);
+  const repeat=await success('POST','/api/shop/buy',{type:'skill',itemId:'peek_cards',idempotencyKey:'integration-buy-001'},auth[0]);
+  assert.deepEqual(repeat,purchased);
+  assert.equal((await call('POST','/api/shop/buy',{type:'skill',itemId:'secret_swap',idempotencyKey:'integration-buy-001'},auth[0])).status,409);
+  const slot=await success('POST','/api/inventory/unlock-slot',{targetSlots:2,idempotencyKey:'integration-slot-002'},auth[0]);assert.equal(slot.balance,4000);
+  const inv=await success('GET','/api/inventory',null,auth[0]);
+  await success('POST','/api/inventory/equip-skill',{skillIds:['hide_card','peek_cards'],expectedInventoryVersion:inv.version},auth[0]);
+  const owner=await success('POST','/api/create',{name:'Room Integration',bet:100,mode:'skill',visibility:'public'},auth[0]);
+  assert.equal(owner.seat,0);assert.equal(owner.mode,'skill');
+  const roomId=owner.id;
+  const directory=await success('GET','/api/rooms?mode=skill');
+  assert.equal(directory.rooms[0].id,roomId);
+  assert.equal(directory.rooms[0].playerCount,1);
+  assert(!JSON.stringify(directory).includes('tokenHash'));
+  const seats=[owner];
+  for(let i=1;i<4;i++)seats.push(await success('POST','/api/join',{id:roomId},auth[i]));
+  assert.equal(seats[3].status,'playing');
+  const state=()=>maps.rooms.get(roomId);
+  assert.equal(state().players.length,4);
+  assert.equal(state().players[0].skillIds.length,2);
+  assert.equal(state().game.hands.flat().length,52);
+  assert.equal(new Set(state().game.hands.flat()).size,52);
+  assert.equal((await call('POST','/api/interact',{id:roomId,target:1,kind:'peek',revision:state().revision},auth[0])).status,400);
+  let turn=state().game.turn;
+  await success('POST','/api/play',{id:roomId,revision:state().revision,cards:[0]},auth[turn]);
+  let limit=0;
+  while(state().game.turn!==0&&state().status==='playing'&&limit++<5){
+    const room=state(),turn=room.game.turn;
+    const options=require('./game.cjs').R.choices(room.game.hands[turn],room.game.top,room.game.first);
+    await success('POST','/api/play',{id:roomId,revision:room.revision,cards:options[0]?.cards??null},auth[turn]);
+  }
+  assert.equal(state().game.turn,0,'Turn should reach equipped player');
+  const rev=state().revision;
+  const effect=await success('POST','/api/skills/use',{id:roomId,expectedRevision:rev,skillId:'peek_cards',targetSeat:1,actionId:'integration-skill-0001'},auth[0]);
+  assert.equal(effect.privateResult.revealedCards.length,3);
+  const other=await success('GET','/api/room?id='+roomId,null,auth[1]);
+  assert(!JSON.stringify(other).includes('revealedCards'));
+  const replay=await success('POST','/api/skills/use',{id:roomId,expectedRevision:rev,skillId:'peek_cards',targetSeat:1,actionId:'integration-skill-0001'},auth[0]);
+  assert.equal(replay.replayed,true);
+  assert.equal(state().game.skillState.used[0].peek_cards,1);
+  const forbidden=await call('POST','/api/inventory/equip-skin',{skinId:'gamer_hoodie',expectedInventoryVersion:2},auth[0]);
+  assert.equal(forbidden.status,409);
+  const blocked=await call('POST','/api/skills/use',{id:roomId,expectedRevision:state().revision,skillId:'do_thanh',fromCard:1,toCard:51,actionId:'integration-skill-0002'},auth[0]);
+  assert.equal(blocked.status,400);
+  const classic=await call('GET','/api/rooms?mode=classic');assert.equal(classic.status,200);
+  console.log('PASS: API health, registration, shop, item ownership, 4-player room, God Cards, dedup and no legacy actions');
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

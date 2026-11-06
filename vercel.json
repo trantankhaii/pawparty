@@ -8,7 +8,10 @@
         "includeFiles": [
           "rules.js",
           "game.cjs",
-          "server.cjs"
+          "server.cjs",
+          "skills.cjs",
+          "shop-catalog.cjs",
+          "shop-service.cjs"
         ]
       }
     },

@@ -1,13 +1,14 @@
-const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');const {MongoClient}=require('mongodb');const G=require('./game.cjs');
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');const {MongoClient}=require('mongodb');const G=require('./game.cjs');const {createShopService}=require('./shop-service.cjs');
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const secret=(value,salt)=>crypto.scryptSync(value,salt,32).toString('hex');
 const error=m=>{throw new Error(m)};
-async function createHandler(){if(!process.env.MONGODB_URI)throw new Error('Cần MONGODB_URI trong .env');const client=new MongoClient(process.env.MONGODB_URI);await client.connect();const db=client.db('pawparty'),users=db.collection('users'),rooms=db.collection('rooms');await users.createIndex({tokenHash:1},{unique:true});await rooms.createIndex({status:1,locked:1});await rooms.createIndex({status:1,visibility:1,updatedAt:-1});
+async function createHandler(){if(!process.env.MONGODB_URI)throw new Error('Cần MONGODB_URI trong .env');const client=new MongoClient(process.env.MONGODB_URI);await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||'pawparty'),users=db.collection('users'),rooms=db.collection('rooms');await users.createIndex({tokenHash:1},{unique:true});await rooms.createIndex({status:1,locked:1});await rooms.createIndex({status:1,visibility:1,updatedAt:-1});
 async function transaction(fn){const session=client.startSession();try{return await session.withTransaction(()=>fn(session))}finally{await session.endSession()}}
 async function settle(room,session){if(room.status==='playing'&&room.game.winner!==null){room.status='finished';await users.updateOne({_id:room.players[room.game.winner].id},{$inc:{coins:room.bet*4}},{session});await users.updateMany({_id:{$in:room.players.map(p=>p.id)}},{$set:{active:null}},{session});}}
 async function advance(id,uid){await transaction(async session=>{const room=await rooms.findOne({_id:id},{session});if(!room||!room.players.some(p=>p.id===uid)||room.status!=='playing'||room.deadline>Date.now())return;const g=room.game;G.play(g,g.turn,g.top?null:G.R.choices(g.hands[g.turn],null,g.first)[0].cards);room.deadline=Date.now()+35000;room.revision++;await settle(room,session);await rooms.replaceOne({_id:room._id},room,{session});});}
 await db.collection('registrationLimits').createIndex({expires:1},{expireAfterSeconds:0});
-return async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};try{const url=new URL(req.url,'http://local');if(!url.pathname.startsWith('/api/')){const allowed=new Set(['index.html','app.js','scene.js','rules.js','style.css','mobile.css','online.js','ui.js','audio.js','room-list.js','bar-scene.js','effects.js']);const file=url.pathname==='/'?'index.html':url.pathname.slice(1);if(!allowed.has(file)){res.writeHead(404);return res.end()}const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};res.writeHead(200,{'Content-Type':types[path.extname(file)]+'; charset=utf-8'});return fs.createReadStream(path.join(__dirname,file)).pipe(res)}
+const shop=createShopService(db);shop.setClient(client);await db.collection('shopTransactions').createIndex({userId:1,createdAt:-1});
+return async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};try{const url=new URL(req.url,'http://local');if(!url.pathname.startsWith('/api/')){const allowed=new Set(['index.html','app.js','scene.js','rules.js','style.css','mobile.css','online.js','ui.js','audio.js','room-list.js','bar-scene.js','effects.js','shop.js','god-cards.js','costumes.js','characters.js']);const file=url.pathname==='/'?'index.html':url.pathname.slice(1);if(!allowed.has(file)){res.writeHead(404);return res.end()}const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};res.writeHead(200,{'Content-Type':types[path.extname(file)]+'; charset=utf-8'});return fs.createReadStream(path.join(__dirname,file)).pipe(res)}
 let body={};if(req.method==='POST'){if(req.body!==undefined){body=typeof req.body==='string'?JSON.parse(req.body):req.body;if(JSON.stringify(body).length>12000)error('Yêu cầu quá lớn')}else{let data='';for await(const chunk of req){data+=chunk;if(data.length>12000)error('Yêu cầu quá lớn')}body=JSON.parse(data||'{}')}if(!body||Array.isArray(body)||typeof body!=='object')error('Yêu cầu không hợp lệ');if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)error('Origin không hợp lệ')}
 if(req.method==='GET'&&url.pathname==='/api/health')return send(200,{ok:true,database:'ready'});
 if(req.method==='GET'&&url.pathname==='/api/rooms'){
@@ -19,37 +20,58 @@ if(req.method==='GET'&&url.pathname==='/api/rooms'){
   if(url.searchParams.has('betMin')&&Number.isFinite(min)&&min>=0)filter.bet={...filter.bet,$gte:min};
   if(url.searchParams.has('betMax')&&Number.isFinite(max)&&max>=0)filter.bet={...filter.bet,$lte:max};
   if(url.searchParams.get('unlockedOnly')==='true')filter.locked=false;
+  if(['classic','skill'].includes(url.searchParams.get('mode')))filter.mode=url.searchParams.get('mode');
   const result=await rooms.find(filter,{projection:{_id:1,name:1,bet:1,locked:1,players:1,status:1,createdAt:1}})
     .sort({createdAt:-1,_id:-1}).skip((page-1)*limit).limit(limit).toArray();
   return send(200,{page,limit,rooms:result.map(r=>({id:r._id,name:r.name,bet:r.bet,locked:!!r.locked,status:r.status,
-  playerCount:r.players?.length||0,maxPlayers:4,createdAt:r.createdAt||null})),hasMore:result.length===limit});
+  playerCount:r.players?.length||0,maxPlayers:4,mode:r.mode||'legacy',createdAt:r.createdAt||null})),hasMore:result.length===limit});
 }
 if(req.method==='GET'&&url.pathname==='/api/room-info'){
   const id=String(url.searchParams.get('id')||'').trim();
   if(!/^[0-9a-f]{12}$/.test(id))return send(400,{error:'Mã phòng không hợp lệ'});
   const r=await rooms.findOne({_id:id},{projection:{_id:1,name:1,bet:1,locked:1,players:1,status:1,visibility:1}});
   if(!r)return send(404,{error:'Không tìm thấy phòng'});
-  return send(200,{id:r._id,name:r.name,bet:r.bet,locked:!!r.locked,status:r.status,playerCount:r.players?.length||0,maxPlayers:4});
+  return send(200,{id:r._id,name:r.name,bet:r.bet,locked:!!r.locked,status:r.status,mode:r.mode||'legacy',playerCount:r.players?.length||0,maxPlayers:4});
 }
 if(req.method==='POST'&&url.pathname==='/api/register'){const now=Date.now(),ip=String(process.env.VERCEL?req.headers['x-vercel-forwarded-for']||req.socket.remoteAddress:req.socket.remoteAddress);const key=hash(ip+':'+Math.floor(now/60000));const limit=await db.collection('registrationLimits').findOneAndUpdate({_id:key},{$inc:{count:1},$setOnInsert:{expires:new Date(now+120000)}},{upsert:true,returnDocument:'after'});if(limit.count>8)return send(429,{error:'Thử đăng ký lại sau một phút'});const name=String(body.name||'').trim().slice(0,24);if(!name)error('Nhập tên');const token=crypto.randomBytes(32).toString('hex'),id=crypto.randomUUID();await users.insertOne({_id:id,name,tokenHash:hash(token),coins:10000,active:null});return send(200,{token,name,coins:10000})}
 const token=req.headers.authorization?.replace(/^Bearer /,'');if(!token)return send(401,{error:'Cần đăng nhập khách'});const user=await users.findOne({tokenHash:hash(token)});if(!user)return send(401,{error:'Phiên không hợp lệ'});
-if(req.method==='GET'&&url.pathname==='/api/me')return send(200,{name:user.name,coins:user.coins,active:user.active});
+if(req.method==='GET'&&url.pathname==='/api/shop')return send(200,await shop.catalog(user._id));
+if(req.method==='GET'&&url.pathname==='/api/inventory')return send(200,await shop.inventory(user._id));
+if(req.method==='GET'&&url.pathname==='/api/me'){const inv=await shop.inventory(user._id);return send(200,{name:user.name,coins:user.coins,active:user.active,equippedSkin:inv.equippedSkin,unlockedSkillSlots:inv.unlockedSkillSlots});}
 if(req.method==='GET'&&url.pathname==='/api/room'){await advance(url.searchParams.get('id'),user._id);const room=await rooms.findOne({_id:url.searchParams.get('id')});if(!room)error('Không tìm thấy phòng');return send(200,G.view(room,user._id))}
 if(req.method!=='POST')return send(404,{error:'Không tìm thấy API'});
-if(typeof body.id==='string')await advance(body.id,user._id);
+if(url.pathname==='/api/shop/buy')return send(200,await shop.purchase(user._id,body));
+if(url.pathname==='/api/inventory/unlock-slot')return send(200,await shop.unlock(user._id,body));
+if(url.pathname==='/api/inventory/equip-skill')return send(200,await shop.equipSkill(user._id,body));
+if(url.pathname==='/api/inventory/equip-skin')return send(200,await shop.equipSkin(user._id,body));
+if(typeof body.id==='string'||typeof body.roomId==='string')await advance(body.id||body.roomId,user._id);
 const result=await transaction(async session=>{const u=await users.findOne({_id:user._id},{session});
 if(['/api/create','/api/join','/api/quick'].includes(url.pathname)){
 if(u.active){const active=await rooms.findOne({_id:u.active},{session});if(active&&active.status!=='finished'&&active.players.some(p=>p.id===u._id)){if(url.pathname==='/api/join'&&String(body.id)!==active._id)error('Bạn đang ở phòng '+active._id+'. Hãy rời phòng đó trước khi vào phòng khác.');if(url.pathname==='/api/create')error('Bạn đang ở phòng '+active._id+'. Hãy rời phòng đó trước khi tạo phòng mới.');return G.view(active,u._id);}await users.updateOne({_id:u._id},{$set:{active:null}},{session});}
-let room;if(url.pathname==='/api/quick')room=await rooms.findOne({status:'waiting',locked:false,'players.3':{$exists:false},bet:100,$or:[{visibility:'public'},{visibility:{$exists:false}}]},{session});if(url.pathname==='/api/join')room=await rooms.findOne({_id:String(body.id)},{session});
-if(!room&&url.pathname==='/api/join')error('Không tìm thấy phòng');if(!room){const bet=url.pathname==='/api/quick'?100:Number(body.bet);if(!Number.isInteger(bet)||bet<10||bet>3000)error('Mức xu 10–3000');const password=String(body.password||'');if(password.length>64)error('Mật khẩu quá dài');const salt=crypto.randomBytes(16).toString('hex');room={_id:crypto.randomBytes(6).toString('hex'),name:String(body.name||'Bàn vui online').trim().slice(0,35)||'Bàn vui online',bet,locked:!!password,salt,passwordHash:password?secret(password,salt):null,visibility:body.visibility==='unlisted'?'unlisted':'public',players:[],status:'waiting',revision:0,createdAt:new Date(),updatedAt:new Date(),game:null};await rooms.insertOne(room,{session});}
-if(room.status!=='waiting'||room.players.length>=4)error('Phòng không còn chỗ');if(room.locked&&secret(String(body.password||''),room.salt)!==room.passwordHash)error('Sai mật khẩu');if(u.coins<room.bet)error('Không đủ xu');await users.updateOne({_id:u._id},{$inc:{coins:-room.bet},$set:{active:room._id}},{session});room.players.push({id:u._id,name:u.name});if(room.players.length===4){room.status='playing';room.deadline=Date.now()+35000;room.game=G.deal();const white=room.game.hands.map(G.R.instant).findIndex(Boolean);if(white>=0)room.game.winner=white;}room.revision++;room.updatedAt=new Date();await settle(room,session);await rooms.replaceOne({_id:room._id},room,{session});return G.view(room,u._id);
+let room;if(url.pathname==='/api/quick')room=await rooms.findOne({status:'waiting',mode:body.mode==='classic'?'classic':'skill',locked:false,'players.3':{$exists:false},bet:100,$or:[{visibility:'public'},{visibility:{$exists:false}}]},{session});if(url.pathname==='/api/join')room=await rooms.findOne({_id:String(body.id)},{session});
+if(!room&&url.pathname==='/api/join')error('Không tìm thấy phòng');if(!room){const bet=url.pathname==='/api/quick'?100:Number(body.bet);if(!Number.isInteger(bet)||bet<10||bet>3000)error('Mức xu 10–3000');const password=String(body.password||'');if(password.length>64)error('Mật khẩu quá dài');const salt=crypto.randomBytes(16).toString('hex');room={_id:crypto.randomBytes(6).toString('hex'),name:String(body.name||'Bàn vui online').trim().slice(0,35)||'Bàn vui online',bet,locked:!!password,salt,passwordHash:password?secret(password,salt):null,visibility:body.visibility==='unlisted'?'unlisted':'public',mode:body.mode==='classic'?'classic':'skill',players:[],status:'waiting',revision:0,createdAt:new Date(),updatedAt:new Date(),game:null};await rooms.insertOne(room,{session});}
+if(room.status!=='waiting'||room.players.length>=4)error('Phòng không còn chỗ');if(room.locked&&secret(String(body.password||''),room.salt)!==room.passwordHash)error('Sai mật khẩu');if(u.coins<room.bet)error('Không đủ xu');await users.updateOne({_id:u._id},{$inc:{coins:-room.bet},$set:{active:room._id}},{session});const inventory=await shop.ensure(u._id,session);room.players.push({id:u._id,name:u.name,skinId:inventory.equippedSkin||'gamer_hoodie',skillIds:[...(inventory.equippedSkills||['hide_card'])]});if(room.players.length===4){for(const member of room.players){const locked=await shop.ensure(member.id,session);member.skillIds=[...(locked.equippedSkills||['hide_card'])];member.skinId=locked.equippedSkin||'gamer_hoodie';}room.status='playing';room.deadline=Date.now()+35000;room.game=G.deal();const white=room.game.hands.map(G.R.instant).findIndex(Boolean);if(white>=0)room.game.winner=white;}room.revision++;room.updatedAt=new Date();await settle(room,session);await rooms.replaceOne({_id:room._id},room,{session});return G.view(room,u._id);
 }
-const room=await rooms.findOne({_id:String(body.id)},{session});if(!room)error('Không tìm thấy phòng');const seat=room.players.findIndex(p=>p.id===u._id);if(seat<0)error('Bạn không ở phòng');
+const room=await rooms.findOne({_id:String(body.id||body.roomId)},{session});if(!room)error('Không tìm thấy phòng');const seat=room.players.findIndex(p=>p.id===u._id);if(seat<0)error('Bạn không ở phòng');
 if(url.pathname==='/api/leave'){if(room.status==='playing')error('Ván đang chạy; hãy chơi hết ván trước khi rời.');if(room.status==='waiting'){room.players.splice(seat,1);await users.updateOne({_id:u._id},{$inc:{coins:room.bet},$set:{active:null}},{session});room.revision++;if(room.players.length===0)await rooms.deleteOne({_id:room._id},{session});else {room.updatedAt=new Date();await rooms.replaceOne({_id:room._id},room,{session});}}else await users.updateOne({_id:u._id},{$set:{active:null}},{session});return {left:true};}
-if(room.status!=='playing')error('Phòng chưa chơi hoặc đã kết thúc');if(body.revision!==room.revision)error('Bàn vừa thay đổi, thử lại');let extra=null;if(url.pathname==='/api/play')G.play(room.game,seat,body.cards);else if(url.pathname==='/api/interact')extra=G.interact(room.game,seat,body.target,body.kind,body.card);else error('API không hợp lệ');if(url.pathname==='/api/play')room.deadline=Date.now()+35000;room.revision++;room.updatedAt=new Date();await settle(room,session);await rooms.replaceOne({_id:room._id},room,{session});return {...G.view(room,u._id),privateResult:extra};
+if(room.status!=='playing')error('Phòng chưa chơi hoặc đã kết thúc');
+if(url.pathname==='/api/skills/use'){
+ if(room.mode!=='skill')error('Phòng này không bật Thần Bài');
+ if(typeof body.actionId!=='string'||!/^[A-Za-z0-9_-]{8,100}$/.test(body.actionId))error('Mã hành động không hợp lệ');
+ const repeated=room.game.events.find(e=>e.actionId===body.actionId&&e.actor===seat);
+ if(repeated)return {...G.view(room,u._id),replayed:true,privateResult:null};
+}
+if((body.expectedRevision??body.revision)!==room.revision)error('Bàn vừa thay đổi, thử lại');
+let extra=null;if(url.pathname==='/api/play')G.play(room.game,seat,body.cards);
+else if(url.pathname==='/api/skills/use'){
+ if(room.mode!=='skill')error('Chỉ sử dụng Thần Bài trong phòng Thần Bài');
+ if(typeof body.actionId!=='string'||!/^[\w-]{8,100}$/.test(body.actionId))error('Mã hành động không hợp lệ');
+ const result=G.Skills.apply(room.game,seat,body.skillId,body,room.players[seat].skillIds||[]);
+ extra=result.privateResult;const ev=room.game.events.at(-1);ev.actionId=body.actionId;
+}else error('API không hợp lệ');if(url.pathname==='/api/play')room.deadline=Date.now()+35000;room.revision++;room.updatedAt=new Date();await settle(room,session);await rooms.replaceOne({_id:room._id},room,{session});return {...G.view(room,u._id),privateResult:extra};
 });send(200,result);
 
-}catch(e){send(400,{error:/Mongo|transaction|replica/i.test(e.message)?'Lỗi cơ sở dữ liệu; kiểm tra Atlas/replica set.':e.message})}};
+}catch(e){send(e.status||400,{error:/Mongo|transaction|replica/i.test(e.message)?'Lỗi cơ sở dữ liệu; kiểm tra Atlas/replica set.':e.message,...(e.code?{code:e.code}:{})})}};
 }
 let cached;
 module.exports=async(req,res)=>{try{cached??=createHandler().catch(e=>{cached=null;throw e});return await (await cached)(req,res)}catch(e){console.error('PawParty DB init failed',{name:e?.name,code:e?.code,causeCode:e?.cause?.code});res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Máy chủ chưa kết nối được MongoDB. Kiểm tra cấu hình Atlas.'}));}};

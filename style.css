@@ -172,3 +172,73 @@ header{position:relative;z-index:20}
 @media(max-height:540px) and (orientation:landscape){.audio-panel{top:40px}.special-banner{top:25%}#center{top:24%}}
 
 .audio-panel select{display:block;margin-top:7px;width:100%;padding:9px 10px;border-radius:9px;color:#fff;background:#203a2d;border:1px solid #b6c89859}
+
+
+/* V9 — Progression, wardrobe and rank-colored God Cards */
+.lobby-nav{display:flex;gap:8px;align-items:center}
+.lobby-nav button{white-space:nowrap;background:#274338;border:1px solid #b9d09c61;padding:10px 13px;font-size:12px;border-radius:13px}
+.lobby-nav button:hover{background:#385744}
+#godCardButton{position:absolute;z-index:18;bottom:175px;left:18px;border-radius:22px;background:linear-gradient(110deg,#684a91,#8f639a);border:1px solid #eed4ff88;color:#fff;padding:13px 18px;box-shadow:0 10px 32px #21113388}
+#godCardButton[hidden],#actionDock[hidden]{display:none!important}
+#skillCount{font-size:10px;padding-left:6px;color:#eee2ff}
+.v9-dialog{width:min(900px,96vw);max-width:900px;max-height:90dvh;overflow:auto;padding:24px;border-radius:24px;background:linear-gradient(155deg,#233b33,#101d1a);border:1px solid #9bb99377;box-shadow:0 25px 85px #000b}
+.v9-modal-header{height:auto;margin:0;display:flex;align-items:start;gap:15px;border-bottom:1px solid #ffffff27;padding-bottom:13px}
+.v9-modal-header>div{flex:1}
+.v9-modal-header small{font-size:10px;color:#c8f3a7;letter-spacing:2px}
+.v9-modal-header h2{font-size:25px;letter-spacing:-.5px;margin:8px 0}
+.v9-modal-header p{margin:0;font-size:12px}
+.v9-modal-header button{width:40px;height:40px;padding:6px}
+.v9-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.v9-tabs button{font-size:12px;padding:11px 14px;background:#253f34}
+.v9-tabs button[aria-pressed=true]{background:#dcf1a3;color:#203126}
+.v9-balance{margin:8px 0 15px;border:1px solid #d4e3a13a;background:#183326a9;padding:11px 13px;border-radius:13px;font-weight:700;font-size:12px;color:#e5f4cc}
+.v9-shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.v9-item{min-width:0;padding:16px;border-radius:17px;background:linear-gradient(160deg,#2c4237,#172b23);border:1px solid #a8c09a42;display:flex;flex-direction:column;gap:9px}
+.v9-item-head{display:flex;align-items:center;gap:11px}
+.v9-item-icon{width:54px;height:54px;display:grid;place-items:center;font-size:29px;border-radius:13px;background:#45654b;box-shadow:inset 0 -8px 15px #0003;flex-shrink:0}
+.v9-item-info{min-width:0;display:flex;align-items:start;justify-content:center;flex-direction:column;gap:5px}
+.v9-item-info strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.v9-rank{font-size:10px;font-weight:900;padding:3px 8px;border-radius:7px;background:#526655;color:#fff}
+.v9-rank.rank-D,.rank-D .v9-rank{background:#53645c}
+.v9-rank.rank-C,.rank-C .v9-rank{background:#3e9368}
+.v9-rank.rank-B,.rank-B .v9-rank{background:#4f8dce}
+.v9-rank.rank-A,.rank-A .v9-rank{background:#b57434}
+.v9-rank.rank-S,.rank-S .v9-rank{background:#9c54b8}
+.v9-item-desc{flex:1;font-size:11px;line-height:1.55;color:#bdd0c1;margin:0;min-height:36px}
+.v9-item-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px}
+.v9-item-price{font-size:11px;font-weight:800;color:#dfeaae}
+.v9-item-action{font-size:11px;padding:9px 12px;border-radius:10px;background:#40674b;white-space:nowrap}
+.v9-item-action:disabled{opacity:.8;background:#304a3a}
+#shopMessage,#deckMessage,#godMessage{min-height:18px;color:#f7d9a1;font-size:12px;line-height:1.5;margin:12px 0 0}
+.v9-slot-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:18px 0}
+.v9-slot{border:1px solid #a9c29855;background:#243a31;border-radius:12px;min-height:67px;padding:9px 5px;text-align:center;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.v9-slot.locked{background:#14231e;color:#8faca1}
+.v9-slot.open{border-color:#d9eeb18a}
+.v9-slot small{font-size:9px;color:#cee6d0}
+.v9-deck-item{display:flex;gap:10px;align-items:center;background:#21392e;border:1px solid #8fac8c45;border-radius:14px;padding:13px;min-height:74px;cursor:pointer}
+.v9-deck-item.chosen{border-color:#dbf59aa8;background:#2e4b3b}
+.v9-deck-item input{accent-color:#c6f4a1;width:19px;height:19px;flex-shrink:0}
+.v9-deck-item div{display:flex;flex-direction:column;gap:7px}
+.v9-deck-item strong{font-size:12px}
+.v9-deck-item small{font-size:10px;color:#b4c9b9;line-height:1.45}
+.v9-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}
+.v9-footer button{white-space:nowrap}
+.god-dialog{max-width:780px}
+.v9-god-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.v9-god-tile{min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-radius:14px;background:linear-gradient(145deg,#334c41,#1a3028);border:2px solid #9bb39b5e;padding:11px;text-align:center}
+.v9-god-tile.rank-S{border-color:#b982e2}.v9-god-tile.rank-A{border-color:#dfad75}.v9-god-tile.rank-B{border-color:#74a3de}.v9-god-tile.rank-C{border-color:#82b9a1}
+.v9-god-tile.active{background:#41624b;box-shadow:0 0 17px #dafa9b3c}
+.v9-god-tile:disabled{opacity:.48}
+.v9-god-icon{font-size:30px}
+.v9-god-tile strong{font-size:12px}.v9-god-tile small{font-size:10px;color:#d1dfd1}
+.v9-god-controls{margin-top:16px;background:#183025;border-radius:16px;padding:16px}
+.v9-control-label{font-size:12px;display:block;margin-bottom:12px}
+.v9-control-label select{display:block;background:#2c493b;border:1px solid #d1e3ac50;color:white;border-radius:10px;width:100%;padding:11px 14px;margin-top:8px;font:inherit}
+.v9-tip{font-size:11px;line-height:1.6;margin:6px 0}
+.v9-card-picker{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:5px;margin:12px 0}
+.v9-pick-card{padding:8px 2px;min-height:49px;background:#faf4df;color:#1c3430;border:2px solid #d4c9a8;border-radius:7px;font-weight:900;font-size:13px}
+.v9-pick-card.red{color:#d14d57}.v9-pick-card.chosen{border-color:#6ac583;box-shadow:0 0 0 3px #aad96b}
+.v9-pick-card:disabled{opacity:.23}
+.v9-use-skill{width:100%;margin-top:14px}
+@media(max-width:920px){.v9-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v9-card-picker{grid-template-columns:repeat(13,minmax(0,1fr))}}
+@media(max-width:630px){header{gap:5px}.brand{font-size:18px}.pill{display:none}.wallet{padding:8px;font-size:12px}.lobby-nav{gap:4px}.lobby-nav button{font-size:10px;padding:8px 6px}.v9-dialog{padding:16px;max-height:94dvh}.v9-modal-header h2{font-size:19px}.v9-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.v9-item{padding:11px;gap:7px}.v9-item-head{gap:7px}.v9-item-icon{width:39px;height:39px;font-size:23px}.v9-item-info strong{font-size:11px}.v9-item-footer{align-items:stretch;flex-direction:column}.v9-item-action{width:100%}.v9-god-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v9-card-picker{grid-template-columns:repeat(7,minmax(0,1fr))}.v9-slot{font-size:10px;min-height:57px}#godCardButton{bottom:168px;left:8px;padding:9px 12px;font-size:11px}}
