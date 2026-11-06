@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const Module=require('node:module');
-const maps={users:new Map(),rooms:new Map(),registrationLimits:new Map(),inventories:new Map(),shopTransactions:new Map()};
+const maps={users:new Map(),rooms:new Map(),registrationLimits:new Map(),inventories:new Map(),shopTransactions:new Map(),facebookSessions:new Map()};
 function clone(x){return structuredClone(x)}
 function get(obj,key){return key.split('.').reduce((o,k)=>o?.[k],obj)}
 function matches(doc,query){
@@ -62,6 +62,8 @@ class MongoClient{
 }
 process.env.MONGODB_URI='mongodb://mockhost:27017';
 process.env.MONGODB_DB_NAME='pawparty_integration_test';
+// Integration fixtures explicitly run guest-mode transactions regardless of deploy-time AUTH_MODE.
+process.env.AUTH_MODE='guest';
 const prev=Module.prototype.require;
 Module.prototype.require=function(id){return id==='mongodb'?{MongoClient}:prev.apply(this,arguments)};
 const G=require('./game.cjs');const initialDeal=G.deal;G.deal=()=>{let game;do{game=initialDeal()}while(game.hands.some(hand=>G.R.instant(hand)));return game};
@@ -130,5 +132,38 @@ async function main(){
   assert.equal(blocked.status,400);
   const classic=await call('GET','/api/rooms?mode=classic');assert.equal(classic.status,200);
   console.log('PASS: API health, registration, shop, item ownership, 4-player room, God Cards, dedup and no legacy actions');
+  // Fresh handler in Facebook-only mode: anonymous registration and every protected API must be rejected.
+  process.env.AUTH_MODE='facebook';
+  delete require.cache[require.resolve('./server.cjs')];
+  Module.prototype.require=function(id){return id==='mongodb'?{MongoClient}:prev.apply(this,arguments)};
+  const facebookHandler=require('./server.cjs');
+  Module.prototype.require=prev;
+  const previousHandler=handler;
+  async function fbRequest(method,path,body){
+    let status=0,payload='';
+    const req={method,url:path,headers:{host:'localhost'},socket:{remoteAddress:'127.0.0.1'},body:method==='POST'?body:undefined};
+    const res={setHeader(){},writeHead(n){status=n},end(v){payload=v||''}};
+    await facebookHandler(req,res);
+    return {status,data:JSON.parse(payload||'{}')};
+  }
+  const fbHealth=await fbRequest('GET','/api/health');
+  assert.equal(fbHealth.status,200);
+  assert.equal(fbHealth.data.authMode,'facebook');
+  const registerDenied=await fbRequest('POST','/api/register',{name:'Bypass'});
+  assert.equal(registerDenied.status,403);
+  assert.equal(registerDenied.data.code,'FACEBOOK_REQUIRED');
+  for(const [method,path,body] of [
+    ['GET','/api/me',undefined],['GET','/api/inventory',undefined],
+    ['GET','/api/shop',undefined],['POST','/api/create',{name:'Bypass',bet:100}]
+  ]){
+    const denied=await fbRequest(method,path,body);
+    assert.equal(denied.status,401,method+' '+path+' is protected');
+    assert.equal(denied.data.code,'FACEBOOK_REQUIRED');
+  }
+  const authConfig=await fbRequest('GET','/api/auth/config');
+  assert.equal(authConfig.status,200);
+  assert.equal(authConfig.data.required,true);
+  console.log('PASS: Facebook-only backend blocks anonymous registration, game, profile, inventory and shop');
+  process.env.AUTH_MODE='guest';
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
