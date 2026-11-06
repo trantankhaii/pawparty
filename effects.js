@@ -20,7 +20,7 @@ function classify(combo,previous){
   const pig=previous?.rank===12;
   const chopping=pig||previous?.type==='quad'||previous?.type==='pairs3';
   if(combo.type==='pairs4'&&chopping)return previous?.type==='quad'?'cut_quad':'cut_pig';
-  if(combo.type==='quad'&&chopping)return pig?'cut_pig':'cut_combo';
+  if(combo.type==='quad'&&chopping)return previous?.type==='quad'?'cut_quad':pig?'cut_pig':'cut_combo';
   if(combo.type==='pairs3'&&pig)return 'cut_pig';
   if(combo.type==='quad')return 'four_kind';
   if(combo.type==='pairs4')return 'four_pairs';
