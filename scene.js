@@ -88,11 +88,11 @@ window.PawScene = (() => {
     function sync(cards,selected=[]){
       const key=cards.join(',')+'|'+[...selected].sort((a,b)=>a-b).join(',');
       if(key===cardKey)return;
-      cardKey=key;handCards=[...cards];handSelected=new Set(selected);fan.clear();cards3d.length=0;
+      cardKey=key;const previousY=new Map(cards3d.map(m=>[m.userData.cardId,m.position.y]));const previousZ=new Map(cards3d.map(m=>[m.userData.cardId,m.position.z]));handCards=[...cards];handSelected=new Set(selected);fan.clear();cards3d.length=0;
       handCards.forEach((id,i)=>{
         const m=new T.Mesh(cardGeo,material(id));
         m.userData.cardId=id;m.userData.baseX=(i-(handCards.length-1)/2)*.27;m.userData.baseY=-Math.abs(i-(handCards.length-1)/2)*.006;
-        m.position.set(m.userData.baseX,m.userData.baseY+(handSelected.has(id)?.115:0),i*.0006+(handSelected.has(id)?.075:0));
+        m.position.set(m.userData.baseX,previousY.get(id)??m.userData.baseY,previousZ.get(id)??0);
         m.rotation.z=-(i-(handCards.length-1)/2)*.011;
         fan.add(m);cards3d.push(m);
       });
