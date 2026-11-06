@@ -39,7 +39,7 @@ window.PawScene = (() => {
     });
     // Attach hands to the camera so they remain in the player's field of view.
     scene.add(camera);const rig=new T.Group();camera.add(rig);
-    function hand(sign){const g=new T.Group();g.position.set(sign*1.48,-.67,-1.78);rig.add(g);
+    function hand(sign){const g=new T.Group();g.position.set(sign*1.88,-.84,-1.85);rig.add(g);
       const sleeve=box(0x577d67,g,sign*.07,-.32,.08,.32,.55,.34);sleeve.rotation.z=sign*-.22;
       ball(0xf0c396,g,0,0,0,.19,.23,.1);
       for(let n=0;n<4;n++){const finger=ball(0xf2cba3,g,sign*(n-1.5)*.065,.10,-.11,.042,.14,.045);finger.rotation.z=sign*-.13;ball(0xe9b88d,g,sign*(n-1.5)*.065,.18,-.08,.043,.06,.045)}
