@@ -49,6 +49,7 @@ async function test(){
  assert.equal(maps.users.get('u1').coins,8500);
  const duplicate=await srv.purchase('u1',{type:'skill',itemId:'secret_swap',idempotencyKey:'buy-skill-first'});
  assert.deepEqual(duplicate,buy);assert.equal(maps.users.get('u1').coins,8500);
+ await assert.rejects(srv.purchase('u1',{type:'skin',itemId:'office_worker',idempotencyKey:'buy-skill-first'}),e=>e.code==='STATE_CONFLICT');
  await assert.rejects(srv.purchase('u1',{type:'skill',itemId:'secret_swap',idempotencyKey:'buy-skill-again'}),e=>e.code==='ALREADY_OWNED');
  const unlock=await srv.unlock('u1',{targetSlots:2,idempotencyKey:'unlock-second'});
  assert.equal(unlock.balance,6500);assert.equal((await srv.inventory('u1')).unlockedSkillSlots,2);
