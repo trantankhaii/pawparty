@@ -1,7 +1,7 @@
 name: Paw Party v9 CI
 on:
   push:
-    branches: [main, feature/pawparty-v9, feature/pawparty-v9-2, feature/pawparty-v9-3-saloon]
+    branches: [main, feature/pawparty-v9, feature/pawparty-v9-2, feature/pawparty-v9-3-saloon, feature/pawparty-v9-4-facebook-auth]
   pull_request:
     branches: [main]
 permissions:

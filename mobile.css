@@ -5,6 +5,6 @@ html,body{overscroll-behavior-y:none}button{touch-action:manipulation;-webkit-ta
 .targetPicker{position:absolute;top:80px;left:14px;margin:0;font-size:12px;z-index:4}.targetPicker select{display:block;padding:10px;background:#203c30;color:white;border:1px solid #9ac06b;border-radius:8px;max-width:150px}.player.targeted{outline:3px solid #f0ce71}#netNotice{position:absolute;top:130px;left:50%;transform:translateX(-50%);max-width:70%;font-size:12px;background:#143025e8;padding:8px;border-radius:10px;z-index:4}#onlineDialog button{margin:4px}#onlineMessage{color:#e7c882}@media(max-width:700px){.targetPicker{top:58px;left:8px;font-size:10px}.targetPicker select{padding:8px;max-width:115px}#netNotice{top:105px;font-size:10px;max-width:60%}}
 
 
-/* Mobile hand cards lifted without obstructing the action buttons. */
+/* v9.4: raise held cards slightly on phones, preserving room for controls. */
 @media(max-width:700px) and (min-height:541px){#hand{bottom:114px}#selectionInfo{bottom:198px}}
 @media(max-height:540px) and (orientation:landscape){#hand{bottom:55px}#selectionInfo{bottom:123px}}
