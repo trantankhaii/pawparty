@@ -9,14 +9,14 @@ window.PawScene = (() => {
   }
   async function build(host) {
     const T = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
-    const scene=new T.Scene();scene.background=new T.Color(0x132920);scene.fog=new T.Fog(0x132920,12,28);
+    const scene=new T.Scene();scene.background=new T.Color(0x2a1c15);scene.fog=new T.Fog(0x2a1c15,17,35);
     const camera=new T.PerspectiveCamera(51,1,.05,50);
     camera.position.set(0,3.55,5.12);camera.lookAt(0,.04,-.3);
     const baseCamera=camera.position.clone(),baseRotation=camera.rotation.clone();
     const quality=window.PawUI?.quality||'auto';const preferLow=quality==='low'||(quality==='auto'&&matchMedia('(max-width:700px)').matches);const renderer=new T.WebGLRenderer({antialias:!preferLow});renderer.setPixelRatio(Math.min(devicePixelRatio,preferLow?1:quality==='high'?2:1.6));
     renderer.outputColorSpace=T.SRGBColorSpace;host.replaceChildren(renderer.domElement);
-    scene.add(new T.HemisphereLight(0xfff4d6,0x234b3c,2.5));
-    const light=new T.DirectionalLight(0xffddaa,3);light.position.set(2,7,4);scene.add(light);
+    scene.add(new T.HemisphereLight(0xffebc5,0x3d2b26,1.7));
+    const light=new T.DirectionalLight(0xffdba7,2.5);light.position.set(2,7,4);scene.add(light);
     const mesh=(geometry,color,parent,x=0,y=0,z=0)=>{const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.55}));m.position.set(x,y,z);parent.add(m);return m};
     const ball=(color,parent,x,y,z,sx,sy=sx,sz=sx)=>{const m=mesh(new T.SphereGeometry(1,20,14),color,parent,x,y,z);m.scale.set(sx,sy,sz);return m};
     const box=(color,parent,x,y,z,w,h,d)=>mesh(new T.BoxGeometry(w,h,d),color,parent,x,y,z);
@@ -160,7 +160,7 @@ window.PawScene = (() => {
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();keyboardCard=clamp(keyboardCard+(e.key==='ArrowRight'?1:-1),0,handCards.length-1);scrollOffset=clamp(-((keyboardCard-(handCards.length-1)/2)*.27),-limitScroll(),limitScroll());}
       if((e.key==='Enter'||e.key===' ')&&handCards[keyboardCard]!==undefined&&typeof onPick==='function'){e.preventDefault();onPick(handCards[keyboardCard]);}
     });
-    const bar=window.PawBar?.create(T,scene,{low:preferLow});let specialUntil=0,specialPower=0;
+    const bar=window.PawSaloon?.create(T,scene,{low:preferLow});let specialUntil=0,specialPower=0;
     const propCard=new T.Mesh(cardGeo,material(47));rig.add(propCard);propCard.visible=false;
     const glove=new T.Group();right.g.add(glove);ball(0xf19c48,glove,0,.1,-.18,.26,.24,.25);box(0xf5de9a,glove,0,-.1,-.1,.3,.12,.2);glove.visible=false;
     const gun=new T.Group();right.g.add(gun);box(0x5bc5da,gun,0,.18,-.24,.15,.18,.48);box(0xf2c356,gun,0,.07,-.08,.13,.24,.14);ball(0xf099bc,gun,0,.34,-.19,.12,.12,.2);gun.visible=false;
