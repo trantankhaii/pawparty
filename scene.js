@@ -10,10 +10,10 @@ window.PawScene = (() => {
   async function build(host) {
     const T = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
     const scene=new T.Scene();scene.background=new T.Color(0x132920);scene.fog=new T.Fog(0x132920,12,28);
-    const camera=new T.PerspectiveCamera(66,1,.05,50);
-    camera.position.set(0,2.35,5.1);camera.lookAt(0,.85,-2);
+    const camera=new T.PerspectiveCamera(57,1,.05,50);
+    camera.position.set(0,4.4,6.0);camera.lookAt(0,.05,-.6);
     const baseCamera=camera.position.clone(),baseRotation=camera.rotation.clone();
-    const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(max-width: 700px)').matches?1.5:2));
+    const quality=window.PawUI?.quality||'auto';const preferLow=quality==='low'||(quality==='auto'&&matchMedia('(max-width:700px)').matches);const renderer=new T.WebGLRenderer({antialias:!preferLow});renderer.setPixelRatio(Math.min(devicePixelRatio,preferLow?1:quality==='high'?2:1.6));
     renderer.outputColorSpace=T.SRGBColorSpace;host.replaceChildren(renderer.domElement);
     scene.add(new T.HemisphereLight(0xfff4d6,0x234b3c,2.5));
     const light=new T.DirectionalLight(0xffddaa,3);light.position.set(2,7,4);scene.add(light);
@@ -51,8 +51,8 @@ window.PawScene = (() => {
     // Every held card is a real independent 3D mesh with a separate touch/click target.
     const cardMaterials=new Map(),cards3d=[],tableMeshes=[],flying=[];
     const cardGeo=new T.PlaneGeometry(.235,.335);
-    const tableGeo=new T.PlaneGeometry(.44,.63);
-    const tableRoot=new T.Group();scene.add(tableRoot);
+    const tableGeo=new T.PlaneGeometry(.60,.85);
+    const tableRoot=new T.Group();scene.add(tableRoot);const tableGlow=new T.PointLight(0xf3c56c,0,5);tableGlow.position.set(0,1.45,-.4);scene.add(tableGlow);
     let cardKey='',handCards=[],handSelected=new Set(),scrollOffset=0,tableSignature='',tableBooted=false;
     const raycaster=new T.Raycaster(),mouse=new T.Vector2();
     let onPick=pendingHandler;
@@ -107,12 +107,12 @@ window.PawScene = (() => {
       const newest=safe.at(-1),isNew=tableBooted&&!!newest&&!previous.includes((newest.id??0)+':'+newest.actor+':'+newest.cards.join(','));
       tableRoot.clear();tableMeshes.length=0;flying.length=0;
       safe.forEach((play,batch)=>{
-        const spread=Math.min(.18,2.1/Math.max(1,play.cards.length));
-        const lane=(batch-(safe.length-1)/2)*.88;
+        const spread=Math.min(.31,3.15/Math.max(1,play.cards.length-1));
+        const lane=(batch-(safe.length-1)/2)*.20;
         play.cards.forEach((id,i)=>{
           const m=new T.Mesh(tableGeo,material(id));
-          m.scale.set(.82,.82,1);
-          const destination=new T.Vector3(lane+(i-(play.cards.length-1)/2)*spread,.044+batch*.003,-.25-batch*.42);
+          const fresh=batch===safe.length-1;m.scale.set(fresh?1.02:.80,fresh?1.02:.80,1);
+          const destination=new T.Vector3(lane+(i-(play.cards.length-1)/2)*spread,.065+batch*.004,-.20-(safe.length-1-batch)*.85);
           m.rotation.x=-Math.PI/2;
           m.position.copy(destination);
           tableRoot.add(m);tableMeshes.push(m);
@@ -159,6 +159,7 @@ window.PawScene = (() => {
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();keyboardCard=clamp(keyboardCard+(e.key==='ArrowRight'?1:-1),0,handCards.length-1);scrollOffset=clamp(-((keyboardCard-(handCards.length-1)/2)*.27),-limitScroll(),limitScroll());}
       if((e.key==='Enter'||e.key===' ')&&handCards[keyboardCard]!==undefined&&typeof onPick==='function'){e.preventDefault();onPick(handCards[keyboardCard]);}
     });
+    const bar=window.PawBar?.create(T,scene,{low:preferLow});let specialUntil=0,specialPower=0;
     const propCard=new T.Mesh(cardGeo,material(47));rig.add(propCard);propCard.visible=false;
     const glove=new T.Group();right.g.add(glove);ball(0xf19c48,glove,0,.1,-.18,.26,.24,.25);box(0xf5de9a,glove,0,-.1,-.1,.3,.12,.2);glove.visible=false;
     const gun=new T.Group();right.g.add(gun);box(0x5bc5da,gun,0,.18,-.24,.15,.18,.48);box(0xf2c356,gun,0,.07,-.08,.13,.24,.14);ball(0xf099bc,gun,0,.34,-.19,.12,.12,.2);gun.visible=false;
@@ -166,13 +167,14 @@ window.PawScene = (() => {
     const stars=Array.from({length:8},()=>{let d=mesh(new T.OctahedronGeometry(.1),0xffdf6a,scene);d.visible=false;return d});
     let animation=null;
     function act(kind,target=1){const start=performance.now();animation={kind,target,start,duration:kind==='peek'?1900:1500};actionUntil=start+animation.duration;}
+    function special(kind,power=.8){specialUntil=performance.now()+750;specialPower=Math.max(0,Math.min(1,power));tableGlow.color.setHex(kind==='heart_pig'?0xff6b93:kind==='long_straight'?0x79dfff:kind==='cut_quad'?0xffba52:0xf2dc9f);}
     function frame(now){if(document.querySelector('#game').hidden)return;
-      const breath=Math.sin(now*.0018)*.012;
+      const breath=Math.sin(now*.0018)*.012;bar?.update(now);tableGlow.intensity=now<specialUntil?specialPower*(1.6+Math.sin(now*.026)*.65):0;
       left.g.position.copy(left.base);right.g.position.copy(right.base);left.g.rotation.set(0,0,0);right.g.rotation.set(0,0,0);
       left.g.position.y+=breath;right.g.position.y+=breath;fan.position.set(scrollOffset,-.57+breath,-1.85);fan.rotation.set(0,0,0);
       cards3d.forEach(m=>{const rise=handSelected.has(m.userData.cardId)?.115:0;m.position.y+=(m.userData.baseY+rise-m.position.y)*.23;m.position.z+=((handSelected.has(m.userData.cardId)?.075:0)-m.position.z)*.23;});
       for(let i=flying.length-1;i>=0;i--){const m=flying[i],f=m.userData.fly,p=clamp((now-f.at)/f.duration,0,1),ease=1-Math.pow(1-p,3);m.position.lerpVectors(f.from,f.to,ease);m.position.y+=Math.sin(Math.PI*p)*.45;m.rotation.x=-Math.PI/2*ease;if(p>=1){m.position.copy(f.to);m.rotation.x=-Math.PI/2;flying.splice(i,1);}}
-      camera.position.copy(baseCamera);camera.rotation.copy(baseRotation);
+      camera.position.copy(baseCamera);camera.rotation.copy(baseRotation);if(now<specialUntil){const p=(specialUntil-now)/750,glow=Math.sin(Math.PI*(1-p));camera.position.z-=glow*.32*specialPower;camera.rotation.x-=glow*.022*specialPower;camera.position.x+=Math.sin(now*.055)*glow*.028*specialPower;}
       animals.forEach(({g,head},i)=>{g.rotation.z=Math.sin(now*.0015+i)*.025;head.rotation.set(0,Math.sin(now*.001+i)*.06,0)});
       propCard.visible=false;glove.visible=false;gun.visible=false;drops.forEach(d=>d.visible=false);stars.forEach(d=>d.visible=false);
       if(animation){const p=Math.min(1,(now-animation.start)/animation.duration),pulse=Math.sin(Math.PI*p),kind=animation.kind;const targetIndex=Math.max(0,Math.min(2,animation.target-1)),victim=animals[targetIndex],aim=victim.g.position;
@@ -185,10 +187,10 @@ window.PawScene = (() => {
       }
       renderer.render(scene,camera);
     }
-    new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;rig.scale.setScalar(1);rig.position.y=camera.aspect<1?-.10:0;camera.updateProjectionMatrix();adjustScroll()}).observe(host);
-    renderer.setAnimationLoop(frame);api={sync,act,setTable,resetTable,setOnSelect(fn){onPick=fn}};sync(pendingCards,pendingSelected);setTable(pendingTable,false);host.closest('#game')?.classList.add('hand-3d');return api;
+    new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;const portrait=height>width*1.12;camera.fov=portrait?64:57;baseCamera.set(0,portrait?4.7:4.4,portrait?7.1:6.0);camera.position.copy(baseCamera);camera.lookAt(0,.05,-.6);baseRotation.copy(camera.rotation);rig.scale.setScalar(portrait?.94:1);rig.position.y=portrait?-.13:-.04;camera.updateProjectionMatrix();adjustScroll()}).observe(host);
+    renderer.setAnimationLoop(frame);api={sync,act,setTable,resetTable,special,setOnSelect(fn){onPick=fn}};sync(pendingCards,pendingSelected);setTable(pendingTable,false);host.closest('#game')?.classList.add('hand-3d');return api;
   }
-  return {init,sync(cards,selected=[]){pendingCards=[...cards];pendingSelected=[...selected];api?.sync(cards,selected)},setOnSelect(fn){pendingHandler=fn;api?.setOnSelect(fn)},setTable(plays=[],animateLatest=true){pendingTable=plays.map(p=>({...p,cards:[...p.cards]}));api?.setTable(pendingTable,animateLatest)},resetTable(){pendingTable=[];api?.resetTable()},act(kind,target=1){api?.act(kind,target)},busy(){return performance.now()<actionUntil}};
+  return {init,sync(cards,selected=[]){pendingCards=[...cards];pendingSelected=[...selected];api?.sync(cards,selected)},setOnSelect(fn){pendingHandler=fn;api?.setOnSelect(fn)},setTable(plays=[],animateLatest=true){pendingTable=plays.map(p=>({...p,cards:[...p.cards]}));api?.setTable(pendingTable,animateLatest)},resetTable(){pendingTable=[];api?.resetTable()},act(kind,target=1){api?.act(kind,target)},special(type,power){api?.special(type,power)},busy(){return performance.now()<actionUntil}};
 })();
 
 

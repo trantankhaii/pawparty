@@ -9,4 +9,11 @@ assert.equal(table.tableHistory.length,1,'Fourth play must clear older table gro
 assert.deepEqual(table.tableHistory[0].cards,[12]);
 assert.deepEqual(table.events.filter(e=>e.kind==='play').map(e=>e.cards[0]),[0,4,8,12]);
 assert.equal(G.view({_id:'test',name:'test',bet:0,status:'playing',revision:1,players:table.hands.map((_,i)=>({id:String(i),name:'p'+i})),game:table},'0').game.tableHistory.length,1);
+assert.equal(G.specialEffect(G.R.classify([51]),null),'heart_pig');
+assert.equal(G.specialEffect(G.R.classify([0,1,2,3]),null),'four_kind');
+assert.equal(G.specialEffect(G.R.classify([0,1,2,3]),{type:'single',rank:12}),'cut_pig');
+assert.equal(G.specialEffect(G.R.classify([0,1,4,5,8,9,12,13]),{type:'quad',rank:0}),'cut_quad');
+assert.equal(G.specialEffect(G.R.classify([0,4,8,12,16,20,24]),null),'long_straight');
+assert.equal(table.events[3].comboType,'single');
+assert.equal(table.tableHistory[0].comboType,'single');
 console.log('PASS: target validation, private peek, swap conservation, hide, report evidence, duplicate action rejection, hidden opponent hands, 20 completed games');

@@ -7,7 +7,7 @@ function element(selector) {
   if (!elements.has(selector)) {
     elements.set(selector, {
       value: '', textContent: '', style: {}, hidden: false, open: false,
-      children: [], onclick: null,
+      children: [], onclick: null,addEventListener(type,callback){this['on'+type]=callback},
       showModal() { this.open = true; },
       close() { this.open = false; },
       replaceChildren(...children) { this.children = children; },

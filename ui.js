@@ -22,5 +22,7 @@ if(menu&&toggle){
   document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!toggle.contains(e.target))closeMenu()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 }
-window.PawUI={card,closeMenu,label:id=>ranks[Math.floor(id/4)]+' '+suits[id%4]};
+let quality='auto';try{const v=localStorage.getItem('paw-v8-graphics');if(['auto','low','high'].includes(v))quality=v}catch{}
+const gfx=document.getElementById('graphicsQuality');if(gfx){gfx.value=quality;gfx.addEventListener('change',()=>{quality=gfx.value;try{localStorage.setItem('paw-v8-graphics',quality)}catch{};window.location?.reload?.()})}
+window.PawUI={card,closeMenu,quality,label:id=>ranks[Math.floor(id/4)]+' '+suits[id%4]};
 })();
