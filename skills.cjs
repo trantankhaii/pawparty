@@ -3,11 +3,12 @@ const {randomInt}=require('node:crypto');
 const {skillById}=require('./shop-catalog.cjs');
 const fail=(msg)=>{throw new Error(msg)};
 function init(g){
- if(!g.skillState)g.skillState={used:[{},{},{},{}],lastUse:[{},{},{},{}],turns:[0,0,0,0]};
+ if(!g.skillState)g.skillState={used:[{},{},{},{}],lastUse:[{},{},{},{}],turns:[0,0,0,0],skipTurns:[0,0,0,0]};
+ if(!Array.isArray(g.skillState.skipTurns))g.skillState.skipTurns=[0,0,0,0];
  return g.skillState;
 }
 function publicState(g,seat){
- const s=init(g);return {used:{...s.used[seat]},lastUse:{...s.lastUse[seat]},personalTurns:s.turns[seat]};
+ const s=init(g);return {used:{...s.used[seat]},lastUse:{...s.lastUse[seat]},personalTurns:s.turns[seat],skipTurns:s.skipTurns[seat]||0};
 }
 function apply(g,actor,skillId,args,equippedSkills=[]){
  if(g.winner!==null)fail('Ván đã kết thúc');
@@ -44,6 +45,16 @@ function apply(g,actor,skillId,args,equippedSkills=[]){
    const other=opponent(),draw=[...other];
    for(let i=draw.length-1;i>0;i--){const j=randomInt(i+1);[draw[i],draw[j]]=[draw[j],draw[i]]}
    privateResult={revealedCards:draw.slice(0,3),expiresInMs:4000};
+ }else if(skillId==='boxing'){
+   const other=opponent();
+   if(!other.length)fail('Đối thủ đã hết bài');
+   state.skipTurns[targetSeat]=Math.min(2,(state.skipTurns[targetSeat]||0)+1);
+ }else if(skillId==='water_gun'){
+   const other=opponent();
+   if(other.length<2)fail('Không thể bắn mất lá cuối cùng của đối thủ');
+   const index=randomInt(other.length),lostCard=other.splice(index,1)[0];
+   g.discard.push(lostCard);
+   privateResult={removedCard:lostCard};
  }else if(skill.kind==='visual'){
    opponent();
  }else if(skill.kind==='transform_swap'){
@@ -60,7 +71,7 @@ function apply(g,actor,skillId,args,equippedSkills=[]){
    privateResult={transformedTo:to};
  }else fail('Kỹ năng chưa được hỗ trợ');
  state.used[actor][skillId]=uses+1;state.lastUse[actor][skillId]=state.turns[actor];
- const e={kind:'skill',actor,skillId,target:targetSeat,effectType:skillId==='do_thanh'?'do_thanh':skillId};
+ const e={kind:'skill',actor,skillId,target:targetSeat,effectType:skillId, ...(skillId==='water_gun'?{removedCard:privateResult.removedCard}:{})};
  // Do not disclose target cards or hidden opponent hands in public events.
  g.events.push({...e,id:(g.events.at(-1)?.id||0)+1});
  g.events=g.events.slice(-30);
