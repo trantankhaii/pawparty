@@ -57,7 +57,7 @@ if(url.pathname==='/api/leave'){if(room.status==='playing')error('Ván đang ch�
 if(room.status!=='playing')error('Phòng chưa chơi hoặc đã kết thúc');
 if(url.pathname==='/api/skills/use'){
  if(room.mode!=='skill')error('Phòng này không bật Thần Bài');
- if(typeof body.actionId!=='string'||!/^[-\\w]{8,100}$/.test(body.actionId))error('Mã hành động không hợp lệ');
+ if(typeof body.actionId!=='string'||!/^[A-Za-z0-9_-]{8,100}$/.test(body.actionId))error('Mã hành động không hợp lệ');
  const repeated=room.game.events.find(e=>e.actionId===body.actionId&&e.actor===seat);
  if(repeated)return {...G.view(room,u._id),replayed:true,privateResult:null};
 }
