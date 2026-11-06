@@ -10,7 +10,7 @@ function create(T,scene,{low=false}={}){
   const m=new T.Mesh(geo[geometry],material);m.position.set(x,y,z);m.scale.set(a,b,c);parent.add(m);return m;
  }
  function one(spec,rel){
-  const root=new T.Group();root.position.set(spec.x,0,spec.z);root.lookAt(0,.75,-.3);scene.add(root);
+  const root=new T.Group();root.position.set(spec.x,-1.02,spec.z);root.lookAt(0,-1.02,-.2);root.userData.seatRel=rel;scene.add(root);
   const fur=mat(spec.fur),muzzle=mat(spec.muzzle),eyes=mat(0x1c2927),white=mat(0xffffff);
   const sleeveMaterial=mat(0x527bc8),pantsMaterial=mat(0x354258),shirt=mat(0x527bc8),shoe=mat(0x252f34),chairMat=mat(0x764c33);
   // Individual chair: 4 legs, seat and raised back.
@@ -25,9 +25,9 @@ function create(T,scene,{low=false}={}){
   }
   shape(root,'sphere',pantsMaterial,0,.79,-.09,.55,.35,.34);
   const torsoPivot=new T.Group();torsoPivot.position.set(0,.83,-.12);root.add(torsoPivot);
-  const torso=shape(torsoPivot,'sphere',shirt,0,.45,.04,.57,.68,.38);
+  const torso=shape(torsoPivot,'sphere',shirt,0,.45,.04,.55,.62,.36);
   shape(torsoPivot,'sphere',shirt,0,.98,.04,.33,.15,.30);
-  const head=new T.Group();head.position.set(0,1.44,.12);torsoPivot.add(head);
+  const head=new T.Group();head.position.set(0,1.35,.12);torsoPivot.add(head);
   const skull=shape(head,'sphere',fur,0,0,0,.57,.53,.48);
   for(const sign of [-1,1]){
     if(spec.species==='rabbit'){
@@ -79,7 +79,7 @@ function create(T,scene,{low=false}={}){
     head.rotation.x=-pulse*.10;
     head.rotation.z=now<avatar.reactUntil?Math.sin(now*.028)*.10:Math.sin(t*.65)*.015;
     leftArm.shoulder.rotation.x=-.36+Math.sin(t*1.25)*.035;
-    rightArm.shoulder.rotation.x=-.36-reach*1.02;
+    rightArm.shoulder.rotation.x=-.36-reach*1.10;
     rightArm.elbow.rotation.x=-.15-reach*.36;
     rightArm.shoulder.rotation.z=-.13+reach*.13;
     tail.rotation.x=Math.sin(t*1.6)*.16;
@@ -87,10 +87,10 @@ function create(T,scene,{low=false}={}){
   return avatar;
  }
  const positions=[
-  {x:0,z:4.40,species:'cat',fur:0xe3ad78,muzzle:0xecc6a2},
-  {x:-3.36,z:-1.2,species:'dog',fur:0xc3a48c,muzzle:0xe5c4a0},
-  {x:0,z:-3.65,species:'pig',fur:0xe9a4b0,muzzle:0xf1bfbe},
-  {x:3.36,z:-1.2,species:'rabbit',fur:0xc7bdad,muzzle:0xe4d9cd}
+  {x:0,z:4.85,species:'cat',fur:0xe3ad78,muzzle:0xecc6a2},
+  {x:-4.65,z:-.8,species:'dog',fur:0xc3a48c,muzzle:0xe5c4a0},
+  {x:0,z:-4.25,species:'pig',fur:0xe9a4b0,muzzle:0xf1bfbe},
+  {x:4.65,z:-.8,species:'rabbit',fur:0xc7bdad,muzzle:0xe4d9cd}
  ];
  const actors=positions.map((p,i)=>one(p,i));
  function update(now){for(const a of actors)a.update(now)}
