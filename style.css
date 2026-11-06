@@ -242,3 +242,89 @@ header{position:relative;z-index:20}
 .v9-use-skill{width:100%;margin-top:14px}
 @media(max-width:920px){.v9-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v9-card-picker{grid-template-columns:repeat(13,minmax(0,1fr))}}
 @media(max-width:630px){header{gap:5px}.brand{font-size:18px}.pill{display:none}.wallet{padding:8px;font-size:12px}.lobby-nav{gap:4px}.lobby-nav button{font-size:10px;padding:8px 6px}.v9-dialog{padding:16px;max-height:94dvh}.v9-modal-header h2{font-size:19px}.v9-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.v9-item{padding:11px;gap:7px}.v9-item-head{gap:7px}.v9-item-icon{width:39px;height:39px;font-size:23px}.v9-item-info strong{font-size:11px}.v9-item-footer{align-items:stretch;flex-direction:column}.v9-item-action{width:100%}.v9-god-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v9-card-picker{grid-template-columns:repeat(7,minmax(0,1fr))}.v9-slot{font-size:10px;min-height:57px}#godCardButton{bottom:168px;left:8px;padding:9px 12px;font-size:11px}}
+
+
+/* Paw Party v9.2 — direct skill HUD and original illustrated shop */
+.god-hud{position:absolute;z-index:19;left:50%;bottom:242px;transform:translateX(-50%);width:min(660px,92vw);padding:9px 11px 8px;border-radius:18px;background:linear-gradient(150deg,#192e2aef,#101d23ef);border:1px solid #c2d9aa5f;box-shadow:0 14px 40px #0008;backdrop-filter:blur(15px)}
+.god-hud[hidden],.god-target-hint[hidden],.god-dest-picker[hidden],.shop-lookbook[hidden]{display:none!important}
+.god-hud-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;padding-bottom:8px}
+.god-hud-heading strong{color:#eff7bf;letter-spacing:1.4px;font-size:11px;white-space:nowrap}
+#godHudStatus{font-size:10px;color:#c8d9cd;text-align:right}
+.god-hud-cards{display:flex;align-items:stretch;justify-content:flex-start;gap:7px;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding:2px 0 5px}
+.god-inline-card{display:flex;flex:0 0 105px;min-height:87px;align-items:center;flex-direction:column;justify-content:space-between;padding:4px 5px 7px;gap:4px;background:linear-gradient(160deg,#394f42,#152b2c);border:1px solid #98a79595;border-bottom:4px solid #7a9b82;border-radius:11px;scroll-snap-align:start;transform:none!important;transition:filter .18s,border-color .18s}
+.god-inline-card img{width:56px;height:51px;object-fit:cover;object-position:center 35%;border-radius:7px;border:1px solid #ffffff30}
+.god-inline-meta{display:flex;align-items:center;flex-direction:column;gap:2px;text-align:center;width:100%}
+.god-inline-meta strong{font-size:10px;white-space:nowrap;line-height:1.2}
+.god-inline-meta small{font-size:8px;color:#d9e1d2;white-space:nowrap}
+.god-inline-card.rank-D{border-bottom-color:#a2b5a1}
+.god-inline-card.rank-C{border-bottom-color:#65d1a0}
+.god-inline-card.rank-B{border-bottom-color:#67aff8}
+.god-inline-card.rank-A{border-bottom-color:#e9ae5c}
+.god-inline-card.rank-S{border-bottom-color:#d68cff}
+.god-inline-card.cooldown{filter:grayscale(.65);opacity:.57}
+.god-inline-card.requires-card{border-style:dashed;filter:saturate(.7)}
+.god-inline-card.awaiting{box-shadow:0 0 0 2px #e6dc88,0 0 18px #fff4a84a;background:#4d5f44}
+.god-inline-card:focus-visible{outline:3px solid #f8f2b1;outline-offset:2px}
+#godFeedback{font-size:10px;line-height:1.35;min-height:0;margin:4px 0 0;color:#f1dba3;text-align:center}
+.god-target-hint{display:flex;justify-content:center;align-items:center;gap:12px;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:92vw;background:#362e52f2;border:1px solid #efca8b;border-radius:14px;padding:10px 13px;box-shadow:0 12px 36px #000b;color:#fff0cc;font-size:12px;text-align:center;z-index:22}
+.god-target-hint button,.god-dest-title button{padding:6px 10px;border:1px solid #ead3a566;font-size:10px;border-radius:9px}
+#players.picking-target .player{border:2px solid #f6ca75;box-shadow:0 0 19px #ffc26f88,0 0 30px #c7a16940;cursor:crosshair;animation:godTargetPulse 1.35s ease-in-out infinite;z-index:16}
+#players.picking-target .player:hover{background:#6b4b35;transform:scale(1.035)}
+@keyframes godTargetPulse{0%,100%{box-shadow:0 0 9px #e5b26f55}50%{box-shadow:0 0 26px #ffda84bb}}
+.god-dest-picker{position:absolute;z-index:24;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);width:min(680px,95vw);padding:13px 14px;background:linear-gradient(155deg,#29263df5,#151e32f7);border:1px solid #d5b5fc9e;border-radius:17px;box-shadow:0 20px 60px #000e}
+.god-dest-title{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:900;color:#f2d9ff;padding-bottom:9px}
+.god-dest-grid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:5px;max-height:35dvh;overflow:auto;scrollbar-width:thin}
+.god-dest-card{padding:9px 3px;min-height:43px;border:1px solid #c3ae8f;border-radius:6px;background:#f8f2df;color:#293940;font-size:13px;font-weight:900;transform:none!important}
+.god-dest-card.red{color:#c74857}
+.god-dest-card:disabled{opacity:.24}
+.god-dest-card:hover:not(:disabled){background:#e9f5c7;transform:translateY(-2px)!important}
+.god-picker-help{font-size:10px;color:#cfceea;line-height:1.45;margin:10px 0 0}
+.shop-lookbook{display:flex;align-items:stretch;gap:18px;padding:14px;border:1px solid #bdd8ba63;background:radial-gradient(circle at 18% 50%,#3c6b5848,#1a2e280a 60%),#1c3029;border-radius:19px;margin:14px 0 16px;min-height:186px}
+.v92-lookbook-art{width:145px;height:180px;object-fit:cover;object-position:center;border:1px solid #e0d9a379;border-radius:13px;box-shadow:0 9px 24px #0005}
+.v92-lookbook-copy{display:flex;flex:1;flex-wrap:wrap;align-content:center;align-items:center;gap:9px;min-width:0}
+.v92-eyebrow{font-size:10px;letter-spacing:1.4px;color:#d4f0b3;width:100%}
+.v92-lookbook-copy h3{font-size:22px;line-height:1.1;margin:1px 0 0;color:#fff9e9}
+.v92-lookbook-copy .v9-rank{margin-left:8px}
+.v92-lookbook-desc{width:100%;font-size:11px;color:#c6dacf;line-height:1.6;margin:4px 0}
+.v92-lookbook-price{width:100%;font-size:14px;color:#e9f2b9}
+.v92-lookbook-hint{font-size:10px;color:#9fb8ab}
+.v92-preview-trigger{display:block;width:100%;padding:0;border:0;background:none;border-radius:11px;overflow:hidden;transform:none!important;position:relative}
+.v92-preview-trigger:hover,.v92-preview-trigger:focus-visible{outline:2px solid #d7e4aa;outline-offset:2px}
+.v92-shop-art{display:block;width:100%;height:145px;object-fit:cover;object-position:center 33%;transition:transform .25s}
+.v92-preview-trigger:hover .v92-shop-art{transform:scale(1.055)}
+.v92-shop-emblem{width:41px;height:43px;object-fit:cover;border-radius:9px;flex-shrink:0;border:1px solid #eddfb346}
+.v92-deck-art{width:58px;height:74px;object-fit:cover;object-position:center 26%;border-radius:9px;border:1px solid #e5e9b255}
+.v9-item{gap:8px;padding:11px;box-shadow:0 8px 20px #0003}
+.v9-item-head{gap:10px}
+.v9-item-info{flex:1}
+.v9-item-desc{min-height:38px}
+.v9-deck-item{min-height:91px;gap:12px}
+.v9-deck-item.chosen{box-shadow:inset 0 0 0 2px #bee4a575}
+@media(max-width:700px){
+ .god-hud{bottom:204px;left:8px;right:8px;width:auto;transform:none;padding:7px 8px;border-radius:13px}
+ .god-hud-heading{padding-bottom:5px}
+ .god-hud-heading strong{font-size:10px}
+ #godHudStatus{font-size:9px}
+ .god-hud-cards{gap:6px}
+ .god-inline-card{flex-basis:78px;min-height:73px;padding:4px 3px 5px}
+ .god-inline-card img{width:44px;height:43px}
+ .god-inline-meta strong{font-size:9px}
+ .god-inline-meta small{font-size:7px}
+ .god-target-hint{font-size:10px;padding:8px 10px;white-space:normal;min-width:200px}
+ .god-dest-picker{padding:9px 9px;width:calc(100vw - 14px)}
+ .god-dest-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;max-height:32dvh}
+ .god-dest-card{min-height:38px;padding:6px 2px;font-size:11px}
+ .god-dest-title{font-size:11px}
+ .shop-lookbook{padding:9px;gap:11px;min-height:148px}
+ .v92-lookbook-art{width:100px;height:135px}
+ .v92-lookbook-copy{gap:5px}
+ .v92-lookbook-copy h3{font-size:15px}
+ .v92-lookbook-desc{font-size:9px;line-height:1.3;margin:2px 0}
+ .v92-lookbook-price{font-size:11px}
+ .v92-lookbook-hint{display:none}
+ .v92-shop-art{height:112px}
+ .v92-shop-emblem{width:35px;height:38px}
+ .v92-deck-art{width:45px;height:60px}
+}
+@media(max-height:540px) and (orientation:landscape){.god-hud{bottom:54px;left:8px;right:auto;width:40vw}.god-hud-cards{max-height:90px}.god-inline-card{min-height:76px}.god-dest-picker{left:5px;transform:none;max-width:65vw}.god-dest-grid{max-height:45dvh}}
+@media(prefers-reduced-motion:reduce){#players.picking-target .player{animation:none}}
