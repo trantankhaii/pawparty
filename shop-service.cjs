@@ -36,9 +36,11 @@ function createShopService(db){
      if(r?.status==='playing')throw new ShopError('IN_MATCH','Không thể đổi trang bị khi ván đang diễn ra',409);
    }
  }
- async function requestId(id,key,session){
+ async function requestId(id,key,session,expectedType,expectedItem){
    if(!validKey(key))throw new ShopError('INVALID_REQUEST','Cần mã giao dịch 8–100 ký tự',400);
-   return transactions.findOne({_id:id+':'+key},{session});
+   const previous=await transactions.findOne({_id:id+':'+key},{session});
+   if(previous&&(previous.type!==expectedType||previous.itemId!==expectedItem))throw new ShopError('STATE_CONFLICT','Mã giao dịch đã được dùng cho sản phẩm khác',409);
+   return previous;
  }
  async function bill(id,key,amount,event,session){
    const user=await users.findOne({_id:id},{session,projection:{coins:1}});
@@ -55,7 +57,7 @@ function createShopService(db){
    const item=C.findItem(type,itemId);
    if(!item||item.price<=0)throw new ShopError('INVALID_REQUEST','Vật phẩm không có trong cửa hàng',400);
    return inTransaction(async session=>{
-     const old=await requestId(id,idempotencyKey,session);
+     const old=await requestId(id,idempotencyKey,session,'buy_'+type,itemId);
      if(old)return old.response;
      const inv=await ensure(id,session);
      if((type==='skill'?inv.ownedSkills:inv.ownedSkins).includes(itemId))throw new ShopError('ALREADY_OWNED','Bạn đã sở hữu vật phẩm',409);
@@ -69,7 +71,7 @@ function createShopService(db){
  async function unlock(id,{targetSlots,idempotencyKey}){
    if(!Number.isInteger(targetSlots)||targetSlots<2||targetSlots>5)throw new ShopError('INVALID_REQUEST','Ô trang bị không hợp lệ');
    return inTransaction(async session=>{
-     const old=await requestId(id,idempotencyKey,session);if(old)return old.response;
+     const old=await requestId(id,idempotencyKey,session,'unlock_slot','slot_'+targetSlots);if(old)return old.response;
      const inv=await ensure(id,session);
      if(targetSlots!==inv.unlockedSkillSlots+1)throw new ShopError('STATE_CONFLICT','Cần mở ô trang bị lần lượt',409);
      const price=C.SLOT_PRICES[targetSlots];
