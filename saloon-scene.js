@@ -39,7 +39,7 @@ function create(T,scene,{low=false}={}){
  const lights=[],extraMaterials=[];
  // In-room wooden floor; instance-count does not multiply draw calls.
  const floorGeo=new T.BoxGeometry(.99,.07,.99);customGeos.push(floorGeo);
- const count=low?18:24,inst=new T.InstancedMesh(floorGeo,mat(palette.plank),count*count);
+ const count=low?18:24,inst=new T.InstancedMesh(floorGeo,mat(0xffffff),count*count);
  const obj=new T.Object3D(),floorColors=[0x644027,0x754c30,0x694029,0x573523,0x825736];
  const clr=new T.Color();
  for(let x=0;x<count;x++)for(let z=0;z<count;z++){
