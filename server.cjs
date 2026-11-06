@@ -30,5 +30,5 @@ if(room.status!=='playing')error('Phòng chưa chơi hoặc đã kết thúc');i
 }catch(e){send(400,{error:/Mongo|transaction|replica/i.test(e.message)?'Lỗi cơ sở dữ liệu; kiểm tra Atlas/replica set.':e.message})}};
 }
 let cached;
-module.exports=async(req,res)=>{try{cached??=createHandler().catch(e=>{cached=null;throw e});return await (await cached)(req,res)}catch{res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Máy chủ chưa kết nối được MongoDB. Kiểm tra cấu hình Atlas.'}));}};
+module.exports=async(req,res)=>{try{cached??=createHandler().catch(e=>{cached=null;throw e});return await (await cached)(req,res)}catch(e){console.error('PawParty DB init failed',{name:e?.name,code:e?.code,causeCode:e?.cause?.code});res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Máy chủ chưa kết nối được MongoDB. Kiểm tra cấu hình Atlas.'}));}};
 if(require.main===module)http.createServer(module.exports).listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Paw Party: http://localhost:'+(process.env.PORT||3000)));
