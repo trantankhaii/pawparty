@@ -19,7 +19,7 @@ class Texture{dispose(){}}
 const dummyGeometry=()=>class extends Geometry{};
 const T={
  Group:Object3D,Object3D,Mesh,InstancedMesh,Points,PointLight,Color,
- BoxGeometry:dummyGeometry(),CylinderGeometry:dummyGeometry(),SphereGeometry:dummyGeometry(),
+ BoxGeometry:dummyGeometry(),CylinderGeometry:dummyGeometry(),SphereGeometry:dummyGeometry(),ConeGeometry:dummyGeometry(),
  TorusGeometry:dummyGeometry(),PlaneGeometry:dummyGeometry(),BufferGeometry:Geometry,
  BufferAttribute:class{constructor(array,size){this.array=array;this.itemSize=size}},
  MeshStandardMaterial:Material,MeshBasicMaterial:Material,PointsMaterial:Material,
