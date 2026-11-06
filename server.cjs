@@ -68,9 +68,6 @@ else if(url.pathname==='/api/skills/use'){
  if(typeof body.actionId!=='string'||!/^[\w-]{8,100}$/.test(body.actionId))error('Mã hành động không hợp lệ');
  const result=G.Skills.apply(room.game,seat,body.skillId,body,room.players[seat].skillIds||[]);
  extra=result.privateResult;const ev=room.game.events.at(-1);ev.actionId=body.actionId;
-}else if(url.pathname==='/api/interact'){
- if(room.mode==='skill'||room.mode==='classic')error('Hãy sử dụng hệ Thần Bài trong phòng phù hợp');
- extra=G.interact(room.game,seat,body.target,body.kind,body.card);
 }else error('API không hợp lệ');if(url.pathname==='/api/play')room.deadline=Date.now()+35000;room.revision++;room.updatedAt=new Date();await settle(room,session);await rooms.replaceOne({_id:room._id},room,{session});return {...G.view(room,u._id),privateResult:extra};
 });send(200,result);
 
