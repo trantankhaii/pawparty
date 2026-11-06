@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node --env-file=.env server.cjs",
     "test": "node server-test.cjs && node online-test.cjs",
-    "vercel-build": "node build.cjs",
+    "vercel-build": "node --check online.js && node online-test.cjs && node build.cjs",
     "db:init": "node --env-file=.env db-init.cjs"
   },
   "engines": {
