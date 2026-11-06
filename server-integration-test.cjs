@@ -60,6 +60,8 @@ class MongoClient{
    async endSession(){}
  }}
 }
+process.env.MONGODB_URI='mongodb://mockhost:27017';
+process.env.MONGODB_DB_NAME='pawparty_integration_test';
 const prev=Module.prototype.require;
 Module.prototype.require=function(id){return id==='mongodb'?{MongoClient}:prev.apply(this,arguments)};
 const handler=require('./server.cjs');Module.prototype.require=prev;
