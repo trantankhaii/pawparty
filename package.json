@@ -5,8 +5,8 @@
   "type": "commonjs",
   "scripts": {
     "start": "node --env-file=.env server.cjs",
-    "test": "node server-test.cjs && node online-test.cjs && node ui-test.cjs && node room-list-test.cjs && node skills-test.cjs",
-    "vercel-build": "node --check scene.js && node --check app.js && node --check online.js && node --check ui.js && node --check audio.js && node --check room-list.js && node --check bar-scene.js && node --check effects.js && node --check costumes.js && node --check characters.js && node --check shop.js && node --check god-cards.js && node --check server.cjs && node --check game.cjs && node --check skills.cjs && node --check shop-service.cjs && node online-test.cjs && node ui-test.cjs && node room-list-test.cjs && node server-test.cjs && node skills-test.cjs && node build.cjs",
+    "test": "node server-test.cjs && node online-test.cjs && node ui-test.cjs && node room-list-test.cjs && node skills-test.cjs && node shop-test.cjs",
+    "vercel-build": "node --check scene.js && node --check app.js && node --check online.js && node --check ui.js && node --check audio.js && node --check room-list.js && node --check bar-scene.js && node --check effects.js && node --check costumes.js && node --check characters.js && node --check shop.js && node --check god-cards.js && node --check server.cjs && node --check game.cjs && node --check skills.cjs && node --check shop-service.cjs && node online-test.cjs && node ui-test.cjs && node room-list-test.cjs && node server-test.cjs && node skills-test.cjs && node shop-test.cjs && node build.cjs",
     "db:init": "node --env-file=.env db-init.cjs"
   },
   "engines": {
