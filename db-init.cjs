@@ -10,6 +10,7 @@ async function initialize(){
   }
   await db.collection('users').createIndex({tokenHash:1},{unique:true});
   await db.collection('rooms').createIndex({status:1,locked:1});
+  await db.collection('rooms').createIndex({status:1,visibility:1,updatedAt:-1});
   await db.collection('registrationLimits').createIndex({expires:1},{expireAfterSeconds:0});
   console.log('Database pawparty and three collections are ready.');
  }finally{await client.close()}
