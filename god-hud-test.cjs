@@ -27,6 +27,10 @@ const room={id:'r1',seat:0,mode:'skill',status:'playing',revision:5,players:[{na
 const state={room,chosen:[],onUse:async payload=>{sent.push(payload);return true}};
 async function main(){
  const hud=window.PawGodCards;hud.sync(state);
+ element('godHudToggle').emit('click');
+ assert.equal(element('godHud').classList.contains('is-collapsed'),true,'God Card rail can collapse');
+ element('godHudToggle').emit('click');
+ assert.equal(element('godHud').classList.contains('is-collapsed'),false,'God Card rail can expand');
  assert.equal(element('godHud').hidden,false);
  assert.equal(element('godHudCards').children.length,4);
  const first=element('godHudCards').children[0];

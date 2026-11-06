@@ -346,3 +346,121 @@ header{position:relative;z-index:20}
 @keyframes skillSpark{0%{opacity:1;transform:rotate(var(--ang)) translateX(0) scale(1)}100%{opacity:0;transform:rotate(var(--ang)) translateX(var(--dist)) scale(.2)}}
 @media(max-width:650px){.skill-fx-tag{padding:5px 8px}.skill-fx-tag img{width:54px;height:54px}.skill-fx-tag strong{font-size:11px}.skill-fx-tag small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.skill-fx,.skill-fx-spark,.skill-fx-punch .skill-fx-tag{animation-duration:.1s!important}}
+
+
+/* v9.3 — Compact left rail: deliberately outside the bottom hand-card fan. */
+#godHud.god-hud{
+ left:10px;right:auto;top:clamp(86px,18%,154px);bottom:auto;
+ transform:none;width:106px;max-width:106px;max-height:min(53dvh,445px);
+ padding:7px 6px;border-radius:12px;
+ background:linear-gradient(165deg,#3f2b22f0,#1e2425ed);
+ border:1px solid #d4a86e95;box-shadow:0 8px 25px #160e0ac4;
+ overflow:visible;z-index:19;
+}
+#godHud .god-hud-heading{
+ position:relative;display:flex;flex-wrap:wrap;align-items:center;
+ gap:2px;padding:0 0 5px;justify-content:space-between;
+}
+#godHud .god-hud-heading strong{
+ font-size:9px;letter-spacing:.6px;color:#f4cc8c;white-space:nowrap;
+}
+#godHudStatus{
+ display:block;order:3;width:100%;font-size:8px;line-height:1.25;
+ text-align:left;color:#f1dfc1;max-height:27px;overflow:hidden;
+}
+#godHudToggle{
+ flex:0 0 19px;width:19px;height:19px;min-height:19px;
+ border-radius:6px;border:1px solid #e0c79a7c;
+ background:#6a482f;color:#ffe5b8;font-size:12px;padding:0;
+ display:grid;place-items:center;transform:none!important;
+}
+#godHud .god-hud-cards{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+ gap:5px;max-height:min(42dvh,360px);overflow-x:hidden;overflow-y:auto;
+ scroll-snap-type:y proximity;scrollbar-width:thin;
+ padding:1px 1px 4px;
+}
+#godHud .god-inline-card{
+ flex:0 0 auto;min-height:67px;width:100%;
+ display:grid;grid-template-columns:38px 1fr;grid-template-rows:1fr;
+ align-items:center;justify-content:center;gap:3px;
+ padding:4px 2px 4px;border-radius:8px;
+ background:linear-gradient(140deg,#654a34,#302d29);
+ border:1px solid #bfa47d91;border-left:3px solid #d4a365;border-bottom:1px solid #8d705d;
+ scroll-snap-align:start;white-space:normal;
+}
+#godHud .god-inline-card.rank-S{border-left-color:#e8b0ff}
+#godHud .god-inline-card.rank-A{border-left-color:#ffd287}
+#godHud .god-inline-card.rank-B{border-left-color:#9fc9ff}
+#godHud .god-inline-card.rank-C{border-left-color:#8be0ac}
+#godHud .god-inline-card img{
+ width:37px;height:54px;object-fit:cover;border-radius:5px;
+ border:1px solid #f1d5a43d;
+}
+#godHud .god-inline-meta{display:flex;align-items:center;flex-direction:column;gap:4px;min-width:0}
+#godHud .god-inline-meta strong{font-size:8px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+#godHud .god-inline-meta small{font-size:7px;line-height:1.2;white-space:normal;color:#f9dfb0}
+#godHud .god-inline-card.cooldown{opacity:.50}
+#godHud .god-inline-card.awaiting{box-shadow:0 0 0 2px #eabf67,0 0 18px #ffc96a90}
+#godHud #godFeedback{
+ margin:4px 0 0;font-size:8px;line-height:1.25;
+ display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+ color:#ffe2a4;text-align:left;
+}
+#godHud.is-collapsed{max-height:40px!important;padding:6px 5px}
+#godHud.is-collapsed .god-hud-cards,
+#godHud.is-collapsed #godHudStatus,
+#godHud.is-collapsed #godFeedback{display:none!important}
+#godHud.is-collapsed .god-hud-heading{padding:0}
+#godHud .god-target-hint{
+ left:calc(100% + 10px);top:0;bottom:auto;transform:none;
+ min-width:200px;max-width:calc(100vw - 125px);
+ white-space:normal;font-size:11px;padding:9px;z-index:24;
+}
+#godHud .god-dest-picker{
+ left:calc(100% + 10px);top:0;bottom:auto;transform:none;
+ width:min(600px,calc(100vw - 132px));max-width:none;
+ max-height:min(63dvh,490px);overflow-y:auto;
+ padding:10px;z-index:24;
+}
+#godHud .god-dest-title{font-size:12px}
+#godHud .god-dest-grid{grid-template-columns:repeat(8,minmax(0,1fr));max-height:42dvh}
+#godHud .god-dest-card{min-height:36px;font-size:11px}
+#game.hand-3d #hand3dHint{pointer-events:none}
+#game .god-hud{touch-action:pan-y}
+@media (max-width:700px){
+ #godHud.god-hud{
+  left:6px;right:auto;top:clamp(70px,15%,119px);bottom:auto;
+  width:83px;max-width:83px;max-height:42dvh;padding:5px 4px;border-radius:10px;
+ }
+ #godHud .god-hud-heading strong{font-size:8px;letter-spacing:0}
+ #godHud #godHudStatus{font-size:7px;max-height:22px}
+ #godHud #godHudToggle{width:17px;height:18px;flex-basis:17px;font-size:10px}
+ #godHud .god-hud-cards{max-height:31dvh;gap:4px}
+ #godHud .god-inline-card{min-height:60px;grid-template-columns:29px 1fr;padding:2px 1px}
+ #godHud .god-inline-card img{width:28px;height:45px}
+ #godHud .god-inline-meta strong{font-size:7px}
+ #godHud .god-inline-meta small{font-size:6px}
+ #godHud .god-target-hint{left:calc(100% + 5px);max-width:calc(100vw - 97px);font-size:10px}
+ #godHud .god-dest-picker{left:calc(100% + 5px);width:calc(100vw - 99px);padding:7px;max-height:55dvh}
+ #godHud .god-dest-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;max-height:33dvh}
+ #godHud .god-dest-card{min-height:34px;padding:4px 0;font-size:10px}
+ #godHud #godFeedback{font-size:7px}
+}
+@media (max-height:570px) and (orientation:landscape){
+ #godHud.god-hud{top:55px;bottom:auto;left:5px;width:86px;max-width:86px;max-height:54dvh}
+ #godHud .god-hud-cards{max-height:34dvh}
+ #godHud .god-dest-picker{max-height:70dvh;top:0}
+ #godHud .god-dest-grid{max-height:44dvh}
+}
+/* Lobby inherits the same saloon atmosphere as the interactive 3D scene. */
+#lobby.v8-lobby .lobby-stage{
+ background:
+ radial-gradient(ellipse at 50% 20%,#b7864c77 0,transparent 47%),
+ repeating-linear-gradient(90deg,#543523 0px,#60402a 32px,#38251e 35px,#543523 39px),
+ linear-gradient(135deg,#241c17,#443027);
+ border:2px solid #c29456aa;
+}
+#lobby .stage-neon{color:#ffe4a9;text-shadow:0 0 8px #cf9c57,0 0 24px #bd803f;font-family:Georgia,serif;font-size:clamp(24px,3.3vw,42px)}
+#lobby .stage-neon span{color:#ffd18a;text-shadow:0 0 12px #e5a854}
+#lobby .stage-table{background:radial-gradient(ellipse,#348569,#244c3e 62%,#a67547 65%,#5e3825 72%);}
