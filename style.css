@@ -170,3 +170,5 @@ header{position:relative;z-index:20}
 #hand3dHint{bottom:89px}
 @media(max-width:700px){.gamebar .gameTools{gap:4px}#soundSettings{padding:7px;font-size:13px}.audio-panel{top:55px;right:8px;width:min(235px,90vw)}#center{top:31%}#tableComboLabel{font-size:10px;max-width:90vw}}
 @media(max-height:540px) and (orientation:landscape){.audio-panel{top:40px}.special-banner{top:25%}#center{top:24%}}
+
+.audio-panel select{display:block;margin-top:7px;width:100%;padding:9px 10px;border-radius:9px;color:#fff;background:#203a2d;border:1px solid #b6c89859}
