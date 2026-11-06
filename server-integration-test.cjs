@@ -66,7 +66,7 @@ process.env.MONGODB_DB_NAME='pawparty_integration_test';
 process.env.AUTH_MODE='guest';
 const prev=Module.prototype.require;
 Module.prototype.require=function(id){return id==='mongodb'?{MongoClient}:prev.apply(this,arguments)};
-const G=require('./game.cjs');const initialDeal=G.deal;G.deal=()=>{let game;do{game=initialDeal()}while(game.hands.some(hand=>G.R.instant(hand)));return game};
+const G=require('./game.cjs');const initialDeal=G.deal;G.deal=(starter)=>{let game;do{game=initialDeal(starter)}while(game.hands.some(hand=>G.R.instant(hand)));return game};
 const handler=require('./server.cjs');Module.prototype.require=prev;
 async function call(method,path,body,token){
   let status=0,payload='',responseHeaders={};
@@ -132,6 +132,39 @@ async function main(){
   assert.equal(blocked.status,400);
   const classic=await call('GET','/api/rooms?mode=classic');assert.equal(classic.status,200);
   console.log('PASS: API health, registration, shop, item ownership, 4-player room, God Cards, dedup and no legacy actions');
+  // Reduce a hand to one card to exercise settlement and the next-round API.
+  async function win(seat){
+    const game=state().game;
+    game.turn=seat;game.first=false;game.top=null;game.hands[seat]=[12];
+    await success('POST','/api/play',{id:roomId,revision:state().revision,cards:[12]},auth[seat]);
+    assert.equal(state().status,'finished');
+  }
+  await win(1);
+  const firstRound=state().round;
+  const markReady=seat=>success('POST','/api/ready',{id:roomId,round:state().round},auth[seat]);
+  await markReady(0);
+  const revision=state().revision;
+  await markReady(0);
+  assert.equal(state().revision,revision,'Repeated ready should be idempotent');
+  await markReady(1);
+  await markReady(2);
+  assert.equal(state().status,'finished');
+  await markReady(3);
+  assert.equal(state().round,firstRound+1);
+  assert.equal(state().game.turn,1);
+  assert.equal(state().game.first,false);
+  assert.equal(state().game.hands.flat().length,52);
+
+  await win(2);
+  await success('POST','/api/leave',{id:roomId},auth[0]);
+  assert.equal(state().status,'waiting');
+  assert.equal(state().game,null);
+  assert.equal(state().players.length,3);
+  const rejoined=await success('POST','/api/join',{id:roomId},auth[0]);
+  assert.equal(rejoined.round,firstRound+2);
+  assert.equal(state().players[state().game.turn].id,state().previousWinner);
+  assert.equal(state().game.first,false);
+  console.log('PASS: rematch readiness, idempotency, winner leads, leave and refill');
   // Fresh handler in Facebook-only mode: anonymous registration and every protected API must be rejected.
   process.env.AUTH_MODE='facebook';
   delete require.cache[require.resolve('./server.cjs')];

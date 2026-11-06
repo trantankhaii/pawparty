@@ -25,13 +25,13 @@ function create(T,root,{low=false}={}){
  }
  const cast=[
   {role:'bartender',animal:'dog',fur:0xd8ad85,coat:0x704c36,hat:0x584230,x:-1.45,z:-10.1,angle:0,phase:.35},
-  {role:'pianist',animal:'rabbit',fur:0xd5c6ae,coat:0x5a668e,hat:0x433743,x:-8.55,z:-9.1,angle:1.25,phase:2.1},
-  {role:'guest',animal:'pig',fur:0xe5a1a5,coat:0x976542,hat:0x78512e,x:-8.0,z:-5.5,angle:1.1,phase:3.6},
-  {role:'waiter',animal:'cat',fur:0xc5aa81,coat:0x477e73,hat:0x495c53,x:7.6,z:-7.8,angle:-.3,phase:1.3},
-  {role:'bouncer',animal:'bear',fur:0xa98d73,coat:0x4e5967,hat:0x353534,x:9.35,z:-10.2,angle:-.55,phase:4.5},
-  {role:'musician',animal:'fox',fur:0xd38858,coat:0x8f5d64,hat:0x43344a,x:8.9,z:-5.5,angle:-1.0,phase:2.7},
-  {role:'patron',animal:'cat',fur:0xe1b8a1,coat:0x7f7a4c,hat:0x6b422b,x:-6.45,z:-8.2,angle:.8,phase:5.6},
-  {role:'walker',animal:'dog',fur:0xb9a083,coat:0x695979,hat:0x3f3947,x:7.2,z:-10.4,angle:1.6,phase:6.8}
+  {role:'pianist',animal:'rabbit',fur:0xd5c6ae,coat:0x5a668e,hat:0x433743,x:-8.96,z:-7.25,angle:3.14,phase:2.1},
+  {role:'guest',animal:'pig',fur:0xe5a1a5,coat:0x976542,hat:0x78512e,x:-7.45,z:-4.03,angle:3.14,phase:3.6},
+  {role:'waiter',animal:'cat',fur:0xc5aa81,coat:0x477e73,hat:0x495c53,x:6.15,z:-7.15,angle:-.3,phase:1.3},
+  {role:'bouncer',animal:'bear',fur:0xa98d73,coat:0x4e5967,hat:0x353534,x:9.9,z:-9.65,angle:-.55,phase:4.5},
+  {role:'musician',animal:'fox',fur:0xd38858,coat:0x8f5d64,hat:0x43344a,x:9.45,z:-4.2,angle:-1.0,phase:2.7},
+  {role:'patron',animal:'cat',fur:0xe1b8a1,coat:0x7f7a4c,hat:0x6b422b,x:-6.3,z:-8.0,angle:-.35,phase:5.6},
+  {role:'walker',animal:'dog',fur:0xb9a083,coat:0x695979,hat:0x3f3947,x:7.2,z:-9.15,angle:1.6,phase:6.8}
  ];
  // The low setting deliberately retains a bartender, customer and one animated server.
  const selection=low?[cast[0],cast[2],cast[3]]:cast;
@@ -116,7 +116,8 @@ function create(T,root,{low=false}={}){
    a.head.rotation.y=slow*.11;
    a.head.rotation.z=Math.sin(beat*.75)*.035;
    a.torso.rotation.z=Math.sin(beat*.65)*.026;
-   const blink=Math.sin(t*.54+phase*4)>.998?.14:1;
+   const blinkTime=(t+phase)%4.2;
+   const blink=blinkTime<.18?1-.86*Math.sin(Math.PI*blinkTime/.18):1;
    for(const eye of a.eyes)eye.scale.y=.06*blink;
    a.left.upper.rotation.x=.05+Math.sin(t*1.3+phase)*.10;
    a.right.upper.rotation.x=.03+Math.sin(t*1.1+phase)*.10;
@@ -135,12 +136,17 @@ function create(T,root,{low=false}={}){
     a.right.upper.rotation.x=-.2-sip*.7;
     a.right.elbow.rotation.x=-.35-sip*.4;
    }else if(p.role==='waiter'||p.role==='walker'){
-    const path=Math.sin(t*.24+phase);
-    a.n.position.x=a.originX+path*(p.role==='walker'?1.12:.62);
-    a.n.rotation.y=p.angle+Math.cos(t*.24+phase)*.14;
-    a.left.upper.rotation.x=Math.sin(t*2.6+phase)*.31;
-    a.right.upper.rotation.x=-.43+Math.sin(t*2.6+phase+Math.PI)*.14;
-    for(let i=0;i<a.legs.length;i++)a.legs[i].rotation.x=Math.sin(t*2.6+i*Math.PI)*.21;
+    const walk=t*.58+phase;
+    const dx=p.role==='walker'?.85:.50, dz=.48;
+    a.n.position.x=a.originX+dx*Math.sin(walk);
+    a.n.position.z=a.originZ+dz*Math.cos(walk);
+    a.n.rotation.y=Math.atan2(dx*Math.cos(walk),-dz*Math.sin(walk));
+    const step=Math.sin(t*4.4+phase);
+    a.n.position.y=-1.12+.035*Math.abs(step);
+    a.left.upper.rotation.x=step*.29;
+    a.right.upper.rotation.x=(p.role==='waiter'?-.50:0)-step*(p.role==='waiter'?.07:.24);
+    a.legs[0].rotation.x=-step*.28;
+    a.legs[1].rotation.x=step*.28;
    }else if(p.role==='musician'){
     a.torso.rotation.z=Math.sin(t*1.8+phase)*.085;
     a.right.upper.rotation.x=-.6+Math.sin(t*3.8)*.25;

@@ -507,3 +507,11 @@ header{position:relative;z-index:20}
 
 .fb-player-photo{display:inline-block;vertical-align:middle;width:30px;height:30px;object-fit:cover;border-radius:50%;margin-right:7px;border:2px solid #a4edaf;box-shadow:0 2px 7px #0008}
 @media(max-width:700px){.fb-player-photo{width:24px;height:24px;margin-right:4px}}
+
+#onlineReady{position:absolute;z-index:14;bottom:20%;left:50%;transform:translateX(-50%);min-width:145px;min-height:44px}
+#game.online-idle :is(.controls,.targetPicker,#selectionInfo,#hand3dHint){display:none!important}
+#game.online-round-ended :is(#center,#godHud){display:none!important}
+
+#game.max-hd .gamebar{background:linear-gradient(180deg,#182a23ed,#0c1712cc);border-bottom:1px solid #e7c7805c}
+#game.max-hd .player{border-color:#dab96c78;box-shadow:0 5px 16px #030b08a8}
+#game.max-hd .primary{background:linear-gradient(150deg,#ffecad,#c99b47);color:#241908;box-shadow:0 4px 18px #09070285}
