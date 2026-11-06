@@ -81,7 +81,7 @@ window.PawScene = (() => {
     }
     function visibleWidth(){return 2*Math.tan(camera.fov*Math.PI/360)*1.85*camera.aspect;}
     function limitScroll(){
-      const full=Math.max(0,(handCards.length-1)*.255+.235);
+      const full=Math.max(0,(handCards.length-1)*.27+.235);
       return Math.max(0,(full-(visibleWidth()-.12))/2);
     }
     function adjustScroll(){scrollOffset=clamp(scrollOffset,-limitScroll(),limitScroll());}
@@ -91,18 +91,18 @@ window.PawScene = (() => {
       cardKey=key;handCards=[...cards];handSelected=new Set(selected);fan.clear();cards3d.length=0;
       handCards.forEach((id,i)=>{
         const m=new T.Mesh(cardGeo,material(id));
-        m.userData.cardId=id;m.userData.baseX=(i-(handCards.length-1)/2)*.255;m.userData.baseY=-Math.abs(i-(handCards.length-1)/2)*.006;
+        m.userData.cardId=id;m.userData.baseX=(i-(handCards.length-1)/2)*.27;m.userData.baseY=-Math.abs(i-(handCards.length-1)/2)*.006;
         m.position.set(m.userData.baseX,m.userData.baseY+(handSelected.has(id)?.115:0),i*.0006+(handSelected.has(id)?.075:0));
         m.rotation.z=-(i-(handCards.length-1)/2)*.011;
         fan.add(m);cards3d.push(m);
       });
       adjustScroll();
     }
-    function resetTable(){tableRoot.clear();tableMeshes.length=0;flying.length=0;tableSignature='';tableBooted=false;}
+    function resetTable(){tableRoot.clear();tableMeshes.length=0;flying.length=0;tableSignature='';tableBooted=true;}
     function setTable(entries=[],animateLatest=true){
       const safe=entries.filter(p=>Array.isArray(p.cards)&&p.cards.every(id=>Number.isInteger(id)&&id>=0&&id<52));
       const sig=safe.map(p=>(p.id??0)+':'+p.actor+':'+p.cards.join(',')).join('|');
-      if(sig===tableSignature)return;
+      if(sig===tableSignature){tableBooted=true;return;}
       const previous=tableSignature;tableSignature=sig;
       const newest=safe.at(-1),isNew=tableBooted&&!!newest&&!previous.includes((newest.id??0)+':'+newest.actor+':'+newest.cards.join(','));
       tableRoot.clear();tableMeshes.length=0;flying.length=0;
@@ -156,7 +156,7 @@ window.PawScene = (() => {
     canvas.addEventListener('pointercancel',()=>pointer=null);
     canvas.addEventListener('wheel',e=>{if(!cards3d.length)return;if(limitScroll()<=0)return;e.preventDefault();scrollOffset=clamp(scrollOffset-e.deltaY*.002-e.deltaX*.002,-limitScroll(),limitScroll());},{passive:false});
     canvas.addEventListener('keydown',e=>{
-      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();keyboardCard=clamp(keyboardCard+(e.key==='ArrowRight'?1:-1),0,handCards.length-1);scrollOffset=clamp(-((keyboardCard-(handCards.length-1)/2)*.255),-limitScroll(),limitScroll());}
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();keyboardCard=clamp(keyboardCard+(e.key==='ArrowRight'?1:-1),0,handCards.length-1);scrollOffset=clamp(-((keyboardCard-(handCards.length-1)/2)*.27),-limitScroll(),limitScroll());}
       if((e.key==='Enter'||e.key===' ')&&handCards[keyboardCard]!==undefined&&typeof onPick==='function'){e.preventDefault();onPick(handCards[keyboardCard]);}
     });
     const propCard=new T.Mesh(cardGeo,material(47));rig.add(propCard);propCard.visible=false;
