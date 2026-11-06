@@ -87,7 +87,7 @@ function create(T,scene,{low=false}={}){
   return avatar;
  }
  const positions=[
-  {x:0,z:3.65,species:'cat',fur:0xe3ad78,muzzle:0xecc6a2},
+  {x:0,z:4.40,species:'cat',fur:0xe3ad78,muzzle:0xecc6a2},
   {x:-3.36,z:-1.2,species:'dog',fur:0xc3a48c,muzzle:0xe5c4a0},
   {x:0,z:-3.65,species:'pig',fur:0xe9a4b0,muzzle:0xf1bfbe},
   {x:3.36,z:-1.2,species:'rabbit',fur:0xc7bdad,muzzle:0xe4d9cd}
