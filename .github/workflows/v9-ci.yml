@@ -1,0 +1,27 @@
+name: Paw Party v9 CI
+on:
+  push:
+    branches: [main, feature/pawparty-v9]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Run game, shop and UI regression tests
+        run: npm test
+      - name: Build and verify all browser and server modules
+        run: npm run vercel-build
