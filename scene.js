@@ -1,6 +1,6 @@
 /* First-person scene. Game state remains owned by app.js. */
 window.PawScene = (() => {
-  let api, boot, pendingSelected=[], pendingCards=[], pendingTable=[], pendingHandler=null, pendingSeat=0,pendingSkins=[],actionUntil=0;
+  let api, boot, pendingSelected=[], pendingCards=[], pendingTable=[], pendingHandler=null,pendingTarget=null, pendingSeat=0,pendingSkins=[],actionUntil=0;
   async function init(host) {
     if (api) return api;
     if (boot) return boot;
@@ -10,8 +10,8 @@ window.PawScene = (() => {
   async function build(host) {
     const T = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
     const scene=new T.Scene();scene.background=new T.Color(0x132920);scene.fog=new T.Fog(0x132920,12,28);
-    const camera=new T.PerspectiveCamera(53,1,.05,50);
-    camera.position.set(0,3.7,5.5);camera.lookAt(0,.05,-.25);
+    const camera=new T.PerspectiveCamera(51,1,.05,50);
+    camera.position.set(0,3.55,5.12);camera.lookAt(0,.04,-.3);
     const baseCamera=camera.position.clone(),baseRotation=camera.rotation.clone();
     const quality=window.PawUI?.quality||'auto';const preferLow=quality==='low'||(quality==='auto'&&matchMedia('(max-width:700px)').matches);const renderer=new T.WebGLRenderer({antialias:!preferLow});renderer.setPixelRatio(Math.min(devicePixelRatio,preferLow?1:quality==='high'?2:1.6));
     renderer.outputColorSpace=T.SRGBColorSpace;host.replaceChildren(renderer.domElement);
@@ -43,11 +43,11 @@ window.PawScene = (() => {
     // Every held card is a real independent 3D mesh with a separate touch/click target.
     const cardMaterials=new Map(),cards3d=[],tableMeshes=[],flying=[];
     const cardGeo=new T.PlaneGeometry(.235,.335);
-    const tableGeo=new T.PlaneGeometry(.60,.85);
+    const tableGeo=new T.PlaneGeometry(.69,.98);
     const tableRoot=new T.Group();scene.add(tableRoot);const tableGlow=new T.PointLight(0xf3c56c,0,5);tableGlow.position.set(0,1.45,-.4);scene.add(tableGlow);
     let cardKey='',handCards=[],handSelected=new Set(),scrollOffset=0,tableSignature='',tableBooted=false;
     const raycaster=new T.Raycaster(),mouse=new T.Vector2();
-    let onPick=pendingHandler;
+    let onPick=pendingHandler,onTarget=pendingTarget;
     const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
     function material(id){
       if(cardMaterials.has(id))return cardMaterials.get(id);
@@ -125,12 +125,19 @@ window.PawScene = (() => {
     canvas.tabIndex=0;
     let pointer=null,keyboardCard=0;
     function pick(x,y){
-      if(!cards3d.length||typeof onPick!=='function')return;
+      if(!cards3d.length&&!characters)return;
       const rect=canvas.getBoundingClientRect();
       mouse.set((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);
       raycaster.setFromCamera(mouse,camera);
       const hit=raycaster.intersectObjects(cards3d,false)[0];
-      if(hit?.object?.userData?.cardId!==undefined)onPick(hit.object.userData.cardId);
+      if(hit?.object?.userData?.cardId!==undefined){onPick?.(hit.object.userData.cardId);return}
+      if(characters&&typeof onTarget==='function'){
+        for(let rel=1;rel<4;rel++){
+          if(raycaster.intersectObject(characters.actors[rel].head,true).length){
+            onTarget((mySeat+rel)%4);return;
+          }
+        }
+      }
     }
     canvas.addEventListener('pointerdown',e=>{
       if(e.button!==0&&e.pointerType==='mouse')return;
@@ -181,10 +188,10 @@ window.PawScene = (() => {
       }
       renderer.render(scene,camera);
     }
-    new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;const portrait=height>width*1.12;camera.fov=portrait?61:53;baseCamera.set(0,portrait?4.05:3.7,portrait?6.65:5.5);camera.position.copy(baseCamera);camera.lookAt(0,.05,-.6);baseRotation.copy(camera.rotation);rig.scale.setScalar(portrait?.94:1);rig.position.y=portrait?-.13:-.04;camera.updateProjectionMatrix();adjustScroll()}).observe(host);
-    renderer.setAnimationLoop(frame);api={sync,act,setTable,resetTable,special,setSeat(seat){mySeat=seat;characters?.setSkins(pendingSkins,mySeat)},setSkins(skins){characters?.setSkins(skins,mySeat)},setOnSelect(fn){onPick=fn}};sync(pendingCards,pendingSelected);setTable(pendingTable,false);host.closest('#game')?.classList.add('hand-3d');return api;
+    new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;const portrait=height>width*1.12;camera.fov=portrait?60:51;baseCamera.set(0,portrait?4.0:3.55,portrait?6.3:5.12);camera.position.copy(baseCamera);camera.lookAt(0,.05,-.6);baseRotation.copy(camera.rotation);rig.scale.setScalar(portrait?.94:1);rig.position.y=portrait?-.13:-.04;camera.updateProjectionMatrix();adjustScroll()}).observe(host);
+    renderer.setAnimationLoop(frame);api={sync,act,setTable,resetTable,special,setSeat(seat){mySeat=seat;characters?.setSkins(pendingSkins,mySeat)},setSkins(skins){characters?.setSkins(skins,mySeat)},setOnSelect(fn){onPick=fn},setOnTarget(fn){onTarget=fn}};sync(pendingCards,pendingSelected);setTable(pendingTable,false);host.closest('#game')?.classList.add('hand-3d');return api;
   }
-  return {init,setSeat(seat){pendingSeat=Number.isInteger(seat)?seat:0;api?.setSeat(pendingSeat)},setSkins(skins){pendingSkins=Array.isArray(skins)?[...skins]:[];api?.setSkins(pendingSkins)},sync(cards,selected=[]){pendingCards=[...cards];pendingSelected=[...selected];api?.sync(cards,selected)},setOnSelect(fn){pendingHandler=fn;api?.setOnSelect(fn)},setTable(plays=[],animateLatest=true){pendingTable=plays.map(p=>({...p,cards:[...p.cards]}));api?.setTable(pendingTable,animateLatest)},resetTable(){pendingTable=[];api?.resetTable()},act(kind,target=1){api?.act(kind,target)},special(type,power){api?.special(type,power)},busy(){return performance.now()<actionUntil}};
+  return {init,setSeat(seat){pendingSeat=Number.isInteger(seat)?seat:0;api?.setSeat(pendingSeat)},setSkins(skins){pendingSkins=Array.isArray(skins)?[...skins]:[];api?.setSkins(pendingSkins)},sync(cards,selected=[]){pendingCards=[...cards];pendingSelected=[...selected];api?.sync(cards,selected)},setOnSelect(fn){pendingHandler=fn;api?.setOnSelect(fn)},setOnTarget(fn){pendingTarget=fn;api?.setOnTarget(fn)},setTable(plays=[],animateLatest=true){pendingTable=plays.map(p=>({...p,cards:[...p.cards]}));api?.setTable(pendingTable,animateLatest)},resetTable(){pendingTable=[];api?.resetTable()},act(kind,target=1){api?.act(kind,target)},special(type,power){api?.special(type,power)},busy(){return performance.now()<actionUntil}};
 })();
 
 
