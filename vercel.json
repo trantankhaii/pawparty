@@ -11,7 +11,8 @@
           "server.cjs",
           "skills.cjs",
           "shop-catalog.cjs",
-          "shop-service.cjs"
+          "shop-service.cjs",
+          "facebook-auth.cjs"
         ]
       }
     },

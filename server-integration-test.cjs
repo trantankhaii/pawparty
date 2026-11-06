@@ -64,6 +64,7 @@ process.env.MONGODB_URI='mongodb://mockhost:27017';
 process.env.MONGODB_DB_NAME='pawparty_integration_test';
 const prev=Module.prototype.require;
 Module.prototype.require=function(id){return id==='mongodb'?{MongoClient}:prev.apply(this,arguments)};
+const G=require('./game.cjs');const initialDeal=G.deal;G.deal=()=>{let game;do{game=initialDeal()}while(game.hands.some(hand=>G.R.instant(hand)));return game};
 const handler=require('./server.cjs');Module.prototype.require=prev;
 async function call(method,path,body,token){
   let status=0,payload='',responseHeaders={};

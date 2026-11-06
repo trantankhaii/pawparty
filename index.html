@@ -1,5 +1,18 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Paw Party — Hội bài bất ổn</title><link rel="stylesheet" href="style.css?v=93"><link rel="stylesheet" href="mobile.css?v=94m"><body>
-<header><a class="brand" href="./">♣ PAW<span>PARTY</span></a><span class="pill">THẦN BÀI • V9.3</span><div class="lobby-nav"><button type="button" id="shopOpen">🛍 Cửa hàng</button><button type="button" id="deckOpen">🃏 Bộ Thần Bài</button></div><div class="wallet">🪙 <b id="coins">10.000</b><small> XU VUI VẺ</small></div></header>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Paw Party — Hội bài bất ổn</title><link rel="stylesheet" href="style.css?v=94"><link rel="stylesheet" href="mobile.css?v=94"><body>
+<div id="fbGate" class="fb-auth-gate" hidden role="dialog" aria-modal="true" aria-labelledby="fbGateTitle">
+ <div class="fb-auth-card">
+  <div class="fb-auth-logo">♣</div><span class="eyebrow">PAW PARTY · FACEBOOK</span>
+  <h2 id="fbGateTitle">Đăng nhập để chơi</h2>
+  <p>Đăng nhập bằng Facebook để lưu tài khoản, trang phục, xu và xem bạn bè cũng dùng Paw Party.</p>
+  <button id="fbLogin" type="button" class="fb-auth-login">f &nbsp;Tiếp tục với Facebook</button>
+  <p id="fbAuthNotice" role="status"></p>
+  <small>Chỉ sử dụng Facebook Login chính thức. Paw Party không hỏi mật khẩu Facebook.</small><a href="/privacy.html" target="_blank" rel="noopener noreferrer">Chính sách quyền riêng tư</a>
+ </div>
+</div>
+<header><a class="brand" href="./">♣ PAW<span>PARTY</span></a><span class="pill">THẦN BÀI • V9.4</span><div class="lobby-nav"><button type="button" id="shopOpen">🛍 Cửa hàng</button><button type="button" id="deckOpen">🃏 Bộ Thần Bài</button></div><div class="fb-profile" id="fbProfile" hidden>
+ <img id="fbAvatar" alt="" hidden><button type="button" id="fbFriendsOpen">👥 Bạn bè</button>
+ <strong id="fbName"></strong><button type="button" id="fbLogout">Đăng xuất</button>
+</div><div class="wallet">🪙 <b id="coins">10.000</b><small> XU VUI VẺ</small></div></header>
 <main id="lobby" class="v8-lobby">
 <section class="lobby-hero">
   <div class="hero-copy">
@@ -56,8 +69,20 @@
 </dialog>
 <dialog id="shopDialog" class="v9-dialog"><header class="v9-modal-header"><div><small>PAW PARTY · SHOP</small><h2>🛍 Cửa hàng Thần Bài</h2><p>Xu online · Vật phẩm sở hữu vĩnh viễn</p></div><button type="button" id="shopClose" aria-label="Đóng cửa hàng">✕</button></header><nav id="shopTabs" class="v9-tabs"><button type="button" data-shop-tab="skills">🃏 Thần Bài</button><button type="button" data-shop-tab="skins">🎩 Trang phục</button><button type="button" data-shop-tab="slots">🔓 Mở ô</button></nav><section id="shopPreview" class="shop-lookbook" aria-live="polite"></section><p id="shopBalance" class="v9-balance"></p><div id="shopContent" class="v9-shop-grid" aria-live="polite"></div><p id="shopMessage" role="status"></p></dialog>
 <dialog id="deckDialog" class="v9-dialog"><header class="v9-modal-header"><div><small>PAW PARTY · LOADOUT</small><h2>🃏 Bộ Thần Bài</h2><p>Chỉ đổi trang bị khi chưa bắt đầu ván</p></div><button type="button" id="deckClose" aria-label="Đóng">✕</button></header><div id="deckSlots" class="v9-slot-bar"></div><div id="deckContent" class="v9-shop-grid"></div><div class="v9-footer"><p id="deckMessage" role="status"></p><button id="deckSave" type="button" class="primary">Lưu trang bị</button></div></dialog>
+<dialog id="fbFriendsPanel" class="fb-friends-panel">
+ <div class="fb-friends-top"><div><span class="eyebrow">CỘNG ĐỒNG PAW PARTY</span><h2>👥 Bạn bè Facebook</h2></div>
+ <button id="fbFriendsClose" type="button" aria-label="Đóng">✕</button></div>
+ <p>Chỉ hiển thị bạn Facebook cũng dùng Paw Party và đã đồng ý chia sẻ danh sách bạn bè.</p>
+ <div id="fbFriendList" class="fb-friend-list" aria-live="polite"></div>
+ <div class="fb-invite-footer">
+  <button id="fbInviteAll" class="primary" type="button">✉ Mời qua Messenger</button>
+  <small>Người nhận được chọn trong Messenger; Facebook không cho đọc bạn bè chưa chơi game.</small>
+ </div>
+ <details><summary>Quản lý dữ liệu tài khoản</summary><p>Bạn có thể xóa tài khoản, xu và kho đồ trong Paw Party.</p>
+ <button id="fbProfileDelete" type="button">Xóa tài khoản Paw Party</button><p id="fbProfileNotice"></p></details>
+</dialog>
 
-<script src="rules.js?v=93" defer></script><script src="ui.js?v=93" defer></script><script src="audio.js?v=93" defer></script><script src="saloon-npcs.js?v=93" defer></script><script src="saloon-scene.js?v=94m" defer></script><script src="effects.js?v=93" defer></script><script src="scene.js?v=93" defer></script><script src="app.js?v=93" defer></script><script src="room-list.js?v=93" defer></script><script src="online.js?v=93" defer></script><script src="costumes.js?v=93" defer></script><script src="characters.js?v=93" defer></script><script src="artwork.js?v=93" defer></script><script src="skill-fx.js?v=93" defer></script><script src="shop.js?v=93" defer></script><script src="god-cards.js?v=93" defer></script></body></html>
+<script src="rules.js?v=94" defer></script><script src="ui.js?v=94" defer></script><script src="audio.js?v=94" defer></script><script src="saloon-npcs.js?v=94" defer></script><script src="saloon-scene.js?v=94" defer></script><script src="effects.js?v=94" defer></script><script src="scene.js?v=94" defer></script><script src="app.js?v=94" defer></script><script src="room-list.js?v=94" defer></script><script src="online.js?v=94" defer></script><script src="facebook-ui.js?v=94" defer></script><script src="costumes.js?v=94" defer></script><script src="characters.js?v=94" defer></script><script src="artwork.js?v=94" defer></script><script src="skill-fx.js?v=94" defer></script><script src="shop.js?v=94" defer></script><script src="god-cards.js?v=94" defer></script></body></html>
 
 
 
