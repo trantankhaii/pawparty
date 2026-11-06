@@ -1,0 +1,117 @@
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const shop=$('shopDialog'),deck=$('deckDialog');
+if(!shop||!deck)return;
+const make=(tag,text,klass)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(klass)e.className=klass;return e};
+let state=null,activeTab='skills',busy=false,selected=[];
+const money=n=>Number(n||0).toLocaleString('vi-VN')+' xu';
+const key=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,13);
+function message(id,text){const el=$(id);if(el)el.textContent=text}
+async function fetchShop(){
+ await window.PawOnlineAuth.ensure();
+ state=await window.PawOnlineAuth.request('shop');
+ selected=[...(state.inventory?.equippedSkills||['hide_card'])];
+ const me=await window.PawOnlineAuth.request('me');
+ if($('shopBalance'))$('shopBalance').textContent='🪙 Xu online: '+money(me.coins)+' · Không dùng xu chơi bot';
+ if($('coins'))$('coins').textContent=Number(me.coins).toLocaleString('vi-VN');
+ return state;
+}
+function badge(rank){const b=make('span',rank,'v9-rank rank-'+rank);return b}
+function itemCard(item,type){
+ const card=make('article',undefined,'v9-item');
+ const head=make('div',undefined,'v9-item-head');
+ const icon=make('div',type==='skin'?'🧥':item.icon||'🃏','v9-item-icon');
+ if(type==='skin')icon.style.background=item.color||'#4a7665';
+ const info=make('div',undefined,'v9-item-info');
+ info.append(make('strong',item.name),badge(item.rank));
+ head.append(icon,info);
+ card.append(head);
+ card.append(make('p',type==='skill'?item.description:item.style+' · '+item.accessory,'v9-item-desc'));
+ const footer=make('div',undefined,'v9-item-footer');
+ footer.append(make('span',item.price===0?'Miễn phí':money(item.price),'v9-item-price'));
+ const action=make('button',undefined,'v9-item-action');
+ action.type='button';
+ if(item.owned){
+  action.textContent=item.equipped?'✓ Đang dùng':type==='skin'?'Mặc':'Đã sở hữu';
+  action.disabled=type==='skill'||item.equipped;
+  if(type==='skin'&&!item.equipped)action.addEventListener('click',()=>perform(()=>window.PawOnlineAuth.request('inventory/equip-skin',{skinId:item.id,expectedInventoryVersion:state.inventory.version})));
+ }else{
+  action.textContent='Mua';
+  action.addEventListener('click',()=>perform(()=>window.PawOnlineAuth.request('shop/buy',{type,itemId:item.id,idempotencyKey:key()})));
+ }
+ footer.append(action);card.append(footer);return card;
+}
+function slotCard(){
+ const target=(state.inventory?.unlockedSkillSlots||1)+1;
+ const card=make('article',undefined,'v9-item slot-upgrade');
+ if(target>5){card.append(make('strong','Bạn đã mở đủ 5 ô Thần Bài'));return card}
+ card.append(make('strong','🔓 Mở ô trang bị số '+target));
+ card.append(make('p','Trang bị thêm kỹ năng trong những ván Thần Bài. Nâng cấp là vĩnh viễn.','v9-item-desc'));
+ const btn=make('button','Mở ô · '+money(state.slotPrices[target]),'primary');btn.type='button';
+ btn.addEventListener('click',()=>perform(()=>window.PawOnlineAuth.request('inventory/unlock-slot',{targetSlots:target,idempotencyKey:key()})));
+ card.append(btn);return card;
+}
+function renderShop(){
+ const root=$('shopContent');root.replaceChildren();
+ for(const b of document.querySelectorAll('[data-shop-tab]'))b.setAttribute('aria-pressed',String(b.dataset.shopTab===activeTab));
+ if(!state)return;
+ if(activeTab==='slots'){root.append(slotCard());return}
+ const items=activeTab==='skills'?state.skills:state.skins;
+ for(const item of items)root.append(itemCard(item,activeTab==='skills'?'skill':'skin'));
+}
+async function perform(fn){
+ if(busy)return;
+ busy=true;message('shopMessage','Đang xác thực giao dịch…');
+ try{await fn();await fetchShop();renderShop();renderDeck();message('shopMessage','✓ Thành công. Số xu và vật phẩm đã được cập nhật trên máy chủ.');message('deckMessage','')}
+ catch(e){message('shopMessage',e.message);message('deckMessage',e.message)}
+ finally{busy=false}
+}
+function renderDeck(){
+ const slots=$('deckSlots'),content=$('deckContent');slots.replaceChildren();content.replaceChildren();
+ if(!state)return;
+ const cap=state.inventory.unlockedSkillSlots;
+ for(let i=0;i<5;i++){
+  const el=make('div',i<cap?'🃏 Ô '+(i+1):'🔒 Ô '+(i+1),'v9-slot'+(i<cap?' open':' locked'));
+  if(i<cap){const item=state.skills.find(s=>s.id===selected[i]);if(item)el.append(make('small',item.name))}
+  slots.append(el);
+ }
+ for(const item of state.skills){
+  const c=make('label',undefined,'v9-deck-item'+(selected.includes(item.id)?' chosen':''));
+  const box=make('input');box.type='checkbox';box.checked=selected.includes(item.id);box.disabled=!item.owned;
+  box.addEventListener('change',()=>{
+   if(box.checked){if(selected.length>=cap){box.checked=false;message('deckMessage','Chỉ có '+cap+' ô. Hãy mở thêm ô trong Cửa hàng.');return}selected.push(item.id)}
+   else selected=selected.filter(x=>x!==item.id);
+   message('deckMessage','');renderDeck();
+  });
+  const info=make('div');info.append(make('strong',item.icon+' '+item.name+' · '+item.rank));
+  info.append(make('small',item.owned?item.description:'Chưa mua · '+money(item.price)));
+  c.append(box,info);content.append(c);
+ }
+}
+async function open(tab='skills'){
+ activeTab=tab;shop.showModal();message('shopMessage','Đang tải cửa hàng…');
+ try{await fetchShop();renderShop();message('shopMessage','')}
+ catch(e){message('shopMessage','Không kết nối được cửa hàng: '+e.message)}
+}
+async function openDeck(){
+ deck.showModal();message('deckMessage','Đang tải trang bị…');
+ try{await fetchShop();renderDeck();message('deckMessage','')}
+ catch(e){message('deckMessage','Không tải được trang bị: '+e.message)}
+}
+$('shopOpen')?.addEventListener('click',()=>open());
+$('deckOpen')?.addEventListener('click',openDeck);
+$('shopClose')?.addEventListener('click',()=>shop.close());
+$('deckClose')?.addEventListener('click',()=>deck.close());
+for(const b of document.querySelectorAll('[data-shop-tab]'))b.addEventListener('click',()=>{activeTab=b.dataset.shopTab;renderShop()});
+$('deckSave')?.addEventListener('click',async()=>{
+ if(busy||!state)return;
+ busy=true;
+ try{
+  if(!selected.length)throw Error('Cần trang bị ít nhất một Thần Bài');
+  const result=await window.PawOnlineAuth.request('inventory/equip-skill',{skillIds:selected,expectedInventoryVersion:state.inventory.version});
+  state.inventory=result.inventory;renderDeck();message('deckMessage','✓ Đã lưu bộ Thần Bài.');
+ }catch(e){message('deckMessage',e.message)}finally{busy=false}
+});
+window.PawShop={open,openDeck,refresh:fetchShop,current:()=>state};
+})();
