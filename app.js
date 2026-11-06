@@ -27,6 +27,7 @@ function useBotGod({skillId,targetSeat:against,fromCard,toCard}){
  const requiresTarget=['secret_swap','peek_cards','boxing','water_gun'].includes(skillId);
  if(requiresTarget&&(![1,2,3].includes(against)||!hands[against]?.length))throw Error('Chọn một đối thủ còn bài.');
  if(['hide_card','secret_swap','do_thanh'].includes(skillId)&&!hands[0].includes(fromCard))throw Error('Chọn lá đang cầm trên tay.');
+ if(skillId==='water_gun'&&hands[against].length<2)throw Error('Không thể xóa lá cuối cùng của đối thủ.');
  let msg='';
  if(skillId==='hide_card'){
    if(hands[0].length<2)throw Error('Không thể giấu lá bài cuối.');
@@ -54,7 +55,6 @@ function useBotGod({skillId,targetSeat:against,fromCard,toCard}){
    msg=names[against]+' sẽ buộc bỏ lượt tiếp theo!';
    window.PawScene?.act('punch',against);
  }else if(skillId==='water_gun'){
-   if(hands[against].length<2)throw Error('Không thể xóa lá cuối cùng của đối thủ.');
    const index=Math.floor(Math.random()*hands[against].length),lost=hands[against].splice(index,1)[0];
    botGod.discard.push(lost);msg=names[against]+' mất '+label(lost)+' vì súng nước!';
    window.PawScene?.act('water',against);
