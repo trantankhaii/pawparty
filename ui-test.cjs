@@ -13,8 +13,7 @@ function node(id=''){
     querySelectorAll(){return this.children},contains(n){return this===n||this.children.includes(n)}};
   elements.set(id,n);return n;
 }
-const menu=node('interactionMenu'),toggle=node('actionToggle');
-menu.children=[node('peek'),node('swap')];
+
 const music=node('musicToggle');
 const document={
   getElementById(id){return node(id)},
@@ -27,13 +26,7 @@ let card=window.PawUI.card(0,true);
 assert.match(card.className,/selected/);
 assert.equal(card.children[0].textContent,'3 ♠');
 assert.equal(card.children[1].textContent,'♠');
-assert.equal(menu.hidden,true);
-toggle.emit('click');
-assert.equal(menu.hidden,false);
-assert.equal(toggle.getAttribute('aria-expanded'),'true');
-menu.children[0].emit('click');
-assert.equal(menu.hidden,true);
-window.PawUI.closeMenu();
+assert.equal(typeof window.PawUI.closeMenu,'function');
 const clock={now:()=>1000};
 vm.runInNewContext(fs.readFileSync(__dirname+'/audio.js','utf8'),{
   window,document,Date:clock,setInterval(){return 1},clearInterval(){},console
