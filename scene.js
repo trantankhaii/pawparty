@@ -1,6 +1,6 @@
 /* First-person scene. Game state remains owned by app.js. */
 window.PawScene = (() => {
-  let api, boot, pendingSelected=[], pendingCards=[], actionUntil=0;
+  let api, boot, pendingSelected=[], pendingCards=[], pendingTable=[], pendingHandler=null, actionUntil=0;
   async function init(host) {
     if (api) return api;
     if (boot) return boot;
@@ -13,7 +13,7 @@ window.PawScene = (() => {
     const camera=new T.PerspectiveCamera(66,1,.05,50);
     camera.position.set(0,2.35,5.1);camera.lookAt(0,.85,-2);
     const baseCamera=camera.position.clone(),baseRotation=camera.rotation.clone();
-    const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(max-width: 700px)').matches?1.5:2));
     renderer.outputColorSpace=T.SRGBColorSpace;host.replaceChildren(renderer.domElement);
     scene.add(new T.HemisphereLight(0xfff4d6,0x234b3c,2.5));
     const light=new T.DirectionalLight(0xffddaa,3);light.position.set(2,7,4);scene.add(light);
@@ -39,18 +39,126 @@ window.PawScene = (() => {
     });
     // Attach hands to the camera so they remain in the player's field of view.
     scene.add(camera);const rig=new T.Group();camera.add(rig);
-    function hand(sign){const g=new T.Group();g.position.set(sign*.39,-.43,-1.22);rig.add(g);
+    function hand(sign){const g=new T.Group();g.position.set(sign*1.48,-.67,-1.78);rig.add(g);
       const sleeve=box(0x577d67,g,sign*.07,-.32,.08,.32,.55,.34);sleeve.rotation.z=sign*-.22;
       ball(0xf0c396,g,0,0,0,.19,.23,.1);
       for(let n=0;n<4;n++){const finger=ball(0xf2cba3,g,sign*(n-1.5)*.065,.10,-.11,.042,.14,.045);finger.rotation.z=sign*-.13;ball(0xe9b88d,g,sign*(n-1.5)*.065,.18,-.08,.043,.06,.045)}
       const thumb=ball(0xf4cba0,g,-sign*.13,.06,.04,.07,.14,.06);thumb.rotation.z=sign*-.7;
       return {g,base:g.position.clone()};}
     const left=hand(-1),right=hand(1);
-    const fan=new T.Group();fan.position.set(0,-.29,-1.3);rig.add(fan);
-    const cardMaterials=new Map();
-    function material(id){if(cardMaterials.has(id))return cardMaterials.get(id);const c=document.createElement('canvas');c.width=192;c.height=272;const ctx=c.getContext('2d');ctx.fillStyle='#fff9e7';ctx.fillRect(0,0,192,272);ctx.strokeStyle='#d5cbb6';ctx.lineWidth=6;ctx.strokeRect(4,4,184,264);const rank=['3','4','5','6','7','8','9','10','J','Q','K','A','2'][Math.floor(id/4)],suit=['♠','♣','♦','♥'][id%4];ctx.fillStyle=id%4>1?'#c84757':'#203a30';ctx.font='bold 44px sans-serif';ctx.fillText(rank,15,50);ctx.font='40px serif';ctx.fillText(suit,15,94);ctx.font='90px serif';ctx.textAlign='center';ctx.fillText(suit,96,183);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const m=new T.MeshStandardMaterial({map:texture,side:T.DoubleSide});cardMaterials.set(id,m);return m;}
-    const cardGeo=new T.PlaneGeometry(.28,.4);
-    let cardKey="";function sync(cards,selected=[]){const key=cards.join()+"|"+selected.join();if(key===cardKey)return;cardKey=key;fan.clear();cards.forEach((id,i)=>{const c=new T.Mesh(cardGeo,material(id));const t=(i-(cards.length-1)/2)*.105;c.position.set(Math.sin(t)*.55,-Math.abs(t)*.07+(selected.includes(id)?.07:0),i*.002);c.rotation.z=-t*.65;fan.add(c)});}
+    const fan=new T.Group();fan.position.set(0,-.57,-1.85);rig.add(fan);
+
+    // Every held card is a real independent 3D mesh with a separate touch/click target.
+    const cardMaterials=new Map(),cards3d=[],tableMeshes=[],flying=[];
+    const cardGeo=new T.PlaneGeometry(.235,.335);
+    const tableGeo=new T.PlaneGeometry(.44,.63);
+    const tableRoot=new T.Group();scene.add(tableRoot);
+    let cardKey='',handCards=[],handSelected=new Set(),scrollOffset=0,tableSignature='',tableBooted=false;
+    const raycaster=new T.Raycaster(),mouse=new T.Vector2();
+    let onPick=pendingHandler;
+    const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+    function material(id){
+      if(cardMaterials.has(id))return cardMaterials.get(id);
+      const c=document.createElement('canvas');c.width=256;c.height=356;
+      const g=c.getContext('2d'),rank=['3','4','5','6','7','8','9','10','J','Q','K','A','2'][Math.floor(id/4)],suit=['♠','♣','♦','♥'][id%4];
+      const red=id%4>1,ink=red?'#a73145':'#173e35';
+      const bg=g.createLinearGradient(0,0,256,356);bg.addColorStop(0,'#fffefa');bg.addColorStop(1,'#eee0bc');
+      g.fillStyle=bg;g.fillRect(0,0,256,356);
+      g.strokeStyle='#bda575';g.lineWidth=7;g.strokeRect(10,10,236,336);
+      g.strokeStyle='#ded0ab';g.lineWidth=2;g.strokeRect(18,18,220,320);
+      g.strokeStyle='#c5af826b';g.lineWidth=1;
+      for(let n=0;n<8;n++){g.beginPath();g.moveTo(38+n*25,26);g.lineTo(38+n*25,330);g.stroke();}
+      g.fillStyle=ink;g.textBaseline='middle';g.textAlign='left';
+      g.font='bold 57px Georgia,serif';g.fillText(rank,27,61);
+      g.font='47px Georgia,serif';g.fillText(suit,29,114);
+      g.save();g.translate(256,356);g.rotate(Math.PI);g.font='bold 57px Georgia,serif';g.fillText(rank,27,61);g.font='47px Georgia,serif';g.fillText(suit,29,114);g.restore();
+      g.textAlign='center';g.globalAlpha=.15;g.font='190px Georgia,serif';g.fillText(suit,128,188);g.globalAlpha=1;
+      g.fillStyle=ink;g.font=['J','Q','K'].includes(rank)?'bold 100px Georgia,serif':'104px Georgia,serif';
+      g.fillText(['J','Q','K'].includes(rank)?rank:suit,128,190);
+      g.font='23px Georgia,serif';g.fillText('❖',128,267);
+      const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+      const m=new T.MeshBasicMaterial({map:texture,side:T.DoubleSide});cardMaterials.set(id,m);return m;
+    }
+    function visibleWidth(){return 2*Math.tan(camera.fov*Math.PI/360)*1.85*camera.aspect;}
+    function limitScroll(){
+      const full=Math.max(0,(handCards.length-1)*.255+.235);
+      return Math.max(0,(full-(visibleWidth()-.12))/2);
+    }
+    function adjustScroll(){scrollOffset=clamp(scrollOffset,-limitScroll(),limitScroll());}
+    function sync(cards,selected=[]){
+      const key=cards.join(',')+'|'+[...selected].sort((a,b)=>a-b).join(',');
+      if(key===cardKey)return;
+      cardKey=key;handCards=[...cards];handSelected=new Set(selected);fan.clear();cards3d.length=0;
+      handCards.forEach((id,i)=>{
+        const m=new T.Mesh(cardGeo,material(id));
+        m.userData.cardId=id;m.userData.baseX=(i-(handCards.length-1)/2)*.255;m.userData.baseY=-Math.abs(i-(handCards.length-1)/2)*.006;
+        m.position.set(m.userData.baseX,m.userData.baseY+(handSelected.has(id)?.115:0),i*.0006+(handSelected.has(id)?.075:0));
+        m.rotation.z=-(i-(handCards.length-1)/2)*.011;
+        fan.add(m);cards3d.push(m);
+      });
+      adjustScroll();
+    }
+    function resetTable(){tableRoot.clear();tableMeshes.length=0;flying.length=0;tableSignature='';tableBooted=false;}
+    function setTable(entries=[],animateLatest=true){
+      const safe=entries.filter(p=>Array.isArray(p.cards)&&p.cards.every(id=>Number.isInteger(id)&&id>=0&&id<52));
+      const sig=safe.map(p=>(p.id??0)+':'+p.actor+':'+p.cards.join(',')).join('|');
+      if(sig===tableSignature)return;
+      const previous=tableSignature;tableSignature=sig;
+      const newest=safe.at(-1),isNew=tableBooted&&!!newest&&!previous.includes((newest.id??0)+':'+newest.actor+':'+newest.cards.join(','));
+      tableRoot.clear();tableMeshes.length=0;flying.length=0;
+      safe.forEach((play,batch)=>{
+        const spread=Math.min(.18,2.1/Math.max(1,play.cards.length));
+        const lane=(batch-(safe.length-1)/2)*.88;
+        play.cards.forEach((id,i)=>{
+          const m=new T.Mesh(tableGeo,material(id));
+          m.scale.set(.82,.82,1);
+          const destination=new T.Vector3(lane+(i-(play.cards.length-1)/2)*spread,.044+batch*.003,-.25-batch*.42);
+          m.rotation.x=-Math.PI/2;
+          m.position.copy(destination);
+          tableRoot.add(m);tableMeshes.push(m);
+          if(animateLatest&&isNew&&batch===safe.length-1){
+            const from=play.actor===0?camera.localToWorld(new T.Vector3(0,-.52,-1.65))
+              :new T.Vector3(animals[Math.max(0,Math.min(2,play.actor-1))].g.position.x,1.08,animals[Math.max(0,Math.min(2,play.actor-1))].g.position.z);
+            m.userData.fly={from,to:destination.clone(),at:performance.now()+i*35,duration:450};
+            m.position.copy(from);m.rotation.x=0;flying.push(m);
+          }
+        });
+      });
+      tableBooted=true;
+    }
+    // Dragging the hand scrolls individual non-overlapping cards on narrow devices.
+    const canvas=renderer.domElement;canvas.setAttribute('aria-label','Tay bài 3D: chạm chọn, vuốt ngang xem lá khác');
+    canvas.tabIndex=0;
+    let pointer=null,keyboardCard=0;
+    function pick(x,y){
+      if(!cards3d.length||typeof onPick!=='function')return;
+      const rect=canvas.getBoundingClientRect();
+      mouse.set((x-rect.left)/rect.width*2-1,-(y-rect.top)/rect.height*2+1);
+      raycaster.setFromCamera(mouse,camera);
+      const hit=raycaster.intersectObjects(cards3d,false)[0];
+      if(hit?.object?.userData?.cardId!==undefined)onPick(hit.object.userData.cardId);
+    }
+    canvas.addEventListener('pointerdown',e=>{
+      if(e.button!==0&&e.pointerType==='mouse')return;
+      pointer={id:e.pointerId,x:e.clientX,y:e.clientY,offset:scrollOffset,moved:false};
+      try{canvas.setPointerCapture(e.pointerId)}catch{}
+    });
+    canvas.addEventListener('pointermove',e=>{
+      if(!pointer||pointer.id!==e.pointerId)return;
+      const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
+      if(Math.hypot(dx,dy)>8)pointer.moved=true;
+      if(pointer.moved){const rect=canvas.getBoundingClientRect();scrollOffset=clamp(pointer.offset+dx/Math.max(1,rect.width)*visibleWidth(),-limitScroll(),limitScroll());}
+    });
+    canvas.addEventListener('pointerup',e=>{
+      if(!pointer||pointer.id!==e.pointerId)return;
+      const wasMove=pointer.moved;pointer=null;if(!wasMove)pick(e.clientX,e.clientY);
+    });
+    canvas.addEventListener('pointercancel',()=>pointer=null);
+    canvas.addEventListener('wheel',e=>{if(!cards3d.length)return;if(limitScroll()<=0)return;e.preventDefault();scrollOffset=clamp(scrollOffset-e.deltaY*.002-e.deltaX*.002,-limitScroll(),limitScroll());},{passive:false});
+    canvas.addEventListener('keydown',e=>{
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();keyboardCard=clamp(keyboardCard+(e.key==='ArrowRight'?1:-1),0,handCards.length-1);scrollOffset=clamp(-((keyboardCard-(handCards.length-1)/2)*.255),-limitScroll(),limitScroll());}
+      if((e.key==='Enter'||e.key===' ')&&handCards[keyboardCard]!==undefined&&typeof onPick==='function'){e.preventDefault();onPick(handCards[keyboardCard]);}
+    });
     const propCard=new T.Mesh(cardGeo,material(47));rig.add(propCard);propCard.visible=false;
     const glove=new T.Group();right.g.add(glove);ball(0xf19c48,glove,0,.1,-.18,.26,.24,.25);box(0xf5de9a,glove,0,-.1,-.1,.3,.12,.2);glove.visible=false;
     const gun=new T.Group();right.g.add(gun);box(0x5bc5da,gun,0,.18,-.24,.15,.18,.48);box(0xf2c356,gun,0,.07,-.08,.13,.24,.14);ball(0xf099bc,gun,0,.34,-.19,.12,.12,.2);gun.visible=false;
@@ -61,7 +169,9 @@ window.PawScene = (() => {
     function frame(now){if(document.querySelector('#game').hidden)return;
       const breath=Math.sin(now*.0018)*.012;
       left.g.position.copy(left.base);right.g.position.copy(right.base);left.g.rotation.set(0,0,0);right.g.rotation.set(0,0,0);
-      left.g.position.y+=breath;right.g.position.y+=breath;fan.position.set(0,-.29+breath,-1.3);fan.rotation.set(0,0,0);
+      left.g.position.y+=breath;right.g.position.y+=breath;fan.position.set(scrollOffset,-.57+breath,-1.85);fan.rotation.set(0,0,0);
+      cards3d.forEach(m=>{const rise=handSelected.has(m.userData.cardId)?.115:0;m.position.y+=(m.userData.baseY+rise-m.position.y)*.23;m.position.z+=((handSelected.has(m.userData.cardId)?.075:0)-m.position.z)*.23;});
+      for(let i=flying.length-1;i>=0;i--){const m=flying[i],f=m.userData.fly,p=clamp((now-f.at)/f.duration,0,1),ease=1-Math.pow(1-p,3);m.position.lerpVectors(f.from,f.to,ease);m.position.y+=Math.sin(Math.PI*p)*.45;m.rotation.x=-Math.PI/2*ease;if(p>=1){m.position.copy(f.to);m.rotation.x=-Math.PI/2;flying.splice(i,1);}}
       camera.position.copy(baseCamera);camera.rotation.copy(baseRotation);
       animals.forEach(({g,head},i)=>{g.rotation.z=Math.sin(now*.0015+i)*.025;head.rotation.set(0,Math.sin(now*.001+i)*.06,0)});
       propCard.visible=false;glove.visible=false;gun.visible=false;drops.forEach(d=>d.visible=false);stars.forEach(d=>d.visible=false);
@@ -75,10 +185,10 @@ window.PawScene = (() => {
       }
       renderer.render(scene,camera);
     }
-    new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;rig.scale.setScalar(Math.min(1,camera.aspect/1.25));rig.position.y=camera.aspect<1?-.02:0;camera.updateProjectionMatrix()}).observe(host);
-    renderer.setAnimationLoop(frame);api={sync,act};sync(pendingCards,pendingSelected);return api;
+    new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;renderer.setSize(width,height);camera.aspect=width/height;rig.scale.setScalar(1);rig.position.y=camera.aspect<1?-.10:0;camera.updateProjectionMatrix();adjustScroll()}).observe(host);
+    renderer.setAnimationLoop(frame);api={sync,act,setTable,resetTable,setOnSelect(fn){onPick=fn}};sync(pendingCards,pendingSelected);setTable(pendingTable,false);host.closest('#game')?.classList.add('hand-3d');return api;
   }
-  return {init,sync(cards,selected=[]){pendingCards=[...cards];pendingSelected=[...selected];api?.sync(cards,selected)},act(kind,target=1){api?.act(kind,target)},busy(){return performance.now()<actionUntil}};
+  return {init,sync(cards,selected=[]){pendingCards=[...cards];pendingSelected=[...selected];api?.sync(cards,selected)},setOnSelect(fn){pendingHandler=fn;api?.setOnSelect(fn)},setTable(plays=[],animateLatest=true){pendingTable=plays.map(p=>({...p,cards:[...p.cards]}));api?.setTable(pendingTable,animateLatest)},resetTable(){pendingTable=[];api?.resetTable()},act(kind,target=1){api?.act(kind,target)},busy(){return performance.now()<actionUntil}};
 })();
 
 
