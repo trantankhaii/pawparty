@@ -11,5 +11,5 @@ function interact(g,actor,target,kind,card){if(g.winner!==null)fail('Ván đã k
  let caught=false;if(kind==='report'){caught=!!g.evidence[target];if(caught)g.evidence[target]=null}
  g.used[actor].push(kind);event(g,{kind,actor,target,caught});return privateResult;
 }
-function view(room,uid){const seat=room.players.findIndex(p=>p.id===uid);if(seat<0)fail('Bạn không ở phòng này');const g=room.game;return {id:room._id,name:room.name,bet:room.bet,status:room.status,revision:room.revision,seat,players:room.players.map(p=>({name:p.name})),game:g?{turn:g.turn,last:g.last,top:g.top,first:g.first,winner:g.winner,counts:g.hands.map(h=>h.length),hand:g.hands[seat],used:g.used[seat],events:g.events}:null};}
+function view(room,uid){const seat=room.players.findIndex(p=>p.id===uid);if(seat<0)fail('Bạn không ở phòng này');const g=room.game;return {id:room._id,name:room.name,bet:room.bet,status:room.status,revision:room.revision,seat,players:room.players.map(p=>({name:p.name,guestId:String(p.id).slice(0,6)})),game:g?{turn:g.turn,last:g.last,top:g.top,first:g.first,winner:g.winner,counts:g.hands.map(h=>h.length),hand:g.hands[seat],used:g.used[seat],events:g.events}:null};}
 module.exports={R,deal,play,interact,view};
