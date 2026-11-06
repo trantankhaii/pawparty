@@ -6,3 +6,68 @@
 
 /* Leave the central foreground clear for the first-person hands. */
 #hand{bottom:72px;opacity:.96}#hand .card{width:48px;height:67px;font-size:14px;margin-left:-7px}#hand .card span:last-child{font-size:22px}.controls{bottom:12px}.interactions{bottom:210px}#center{top:42%}#fx{font-size:40px;top:23%}@media(max-width:700px){#hand .card{width:38px;height:59px;margin-left:-13px}#hand{bottom:70px}.interactions{bottom:155px}}
+
+
+/* Paw Party v7: table-first layout, detailed ivory playing cards, 3D hand controls. */
+.gamebar{z-index:14;gap:10px;pointer-events:none}
+.gamebar button,.gamebar .gameTools{pointer-events:auto}
+.gameTools{display:flex;align-items:center;gap:8px}
+#musicToggle{background:#15291fdb;color:#e8ead8;border:1px solid #d8c49071;font-size:11px;padding:11px 13px;white-space:nowrap}
+#musicToggle[aria-pressed="true"]{background:#344c36;color:#e8f5bc}
+#game.hand-3d #scene{pointer-events:auto}
+#game.hand-3d #scene canvas{touch-action:none;cursor:grab}
+#game.hand-3d #scene canvas:active{cursor:grabbing}
+#game.hand-3d #hand{display:none!important}
+#game.hand-3d #pile{display:none!important}
+#hand3dHint{position:absolute;z-index:6;bottom:90px;left:50%;transform:translateX(-50%);max-width:92vw;color:#f5eed2;background:#0b231cc5;border:1px solid #e3d6ac38;border-radius:20px;text-align:center;padding:7px 13px;font-size:11px;letter-spacing:.01em;pointer-events:none;white-space:nowrap}
+#game.hand-3d #hand3dHint{display:block!important}
+#center{z-index:3;pointer-events:none}
+#status{display:inline-block;max-width:80vw;padding:9px 15px;border:1px solid #d8c49044;background:#112a22aa;border-radius:20px;text-shadow:0 1px 4px #092018}
+#hand{gap:5px;overflow-x:auto;overflow-y:visible;scrollbar-width:thin;justify-content:flex-start;max-width:96vw;scroll-snap-type:x proximity}
+#hand .playing-card{margin:0!important;flex:0 0 auto;scroll-snap-align:center}
+.playing-card{position:relative;display:block;flex-shrink:0;isolation:isolate;background:radial-gradient(circle at 45% 35%,#fffefa,#f4e8d0);color:#22392f!important;border:2px solid #f9f4e8;border-radius:9px;padding:0!important;box-shadow:0 1px 0 #ccbe9b inset,0 2px 0 #a78c58,0 7px 17px #0006;overflow:hidden;min-width:42px}
+.playing-card.red{color:#b83d49!important}
+.playing-card::before{content:'';position:absolute;inset:4px;border:1px solid #b99f6b72;border-radius:4px;pointer-events:none}
+.playing-card .card-corner{position:absolute;top:7px;left:7px;font-size:13px;font-weight:900;letter-spacing:-1px;line-height:1;white-space:nowrap}
+.playing-card .card-corner-bottom{top:auto;left:auto;bottom:7px;right:7px;transform:rotate(180deg)}
+.playing-card .card-pip{position:absolute;inset:24% 0 auto;text-align:center;font-size:38px;line-height:1.1;color:inherit;opacity:.9;filter:drop-shadow(0 2px 1px #0001)}
+.playing-card.selected{border-color:#d9ee9f;box-shadow:0 0 0 3px #cfef9d85,0 8px 24px #0008}
+#pile .playing-card{margin-left:-8px}
+#pile .playing-card:first-child{margin-left:0}
+#hand .playing-card span:last-child{font-size:13px;text-align:initial}
+.actionDock{position:absolute;bottom:175px;left:18px;z-index:15}
+#actionToggle{display:flex;align-items:center;gap:8px;padding:11px 15px;border:1px solid #d9bd7f7b;background:#142b24e8;box-shadow:0 7px 20px #0006;border-radius:20px;color:#f5e7c4;font-size:12px}
+#actionToggle.expanded{background:#354e3a;border-color:#e5d193}
+.actionDock .interactions{position:absolute;left:0;bottom:calc(100% + 9px);right:auto;display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));width:max-content;max-width:min(340px,94vw);gap:7px;background:#0e251fec;border:1px solid #c9b27966;border-radius:17px;padding:10px;box-shadow:0 14px 40px #0008;max-height:55dvh;overflow:auto;backdrop-filter:blur(12px)}
+.actionDock .interactions[hidden]{display:none!important}
+.actionDock .interactions button{min-height:42px;text-align:left;white-space:nowrap;padding:9px 12px;font-size:11px;border-radius:10px}
+#selectionInfo{background:#1028208c;border-radius:20px;padding:5px 10px;pointer-events:none}
+.controls{z-index:12}
+.controls button{box-shadow:0 6px 16px #0003}
+#players{z-index:5}
+@media(max-width:700px){
+ .gamebar{top:6px;left:8px;right:8px}
+ .gamebar .gameTools{gap:4px}
+ .gamebar #musicToggle{font-size:9px;padding:8px 7px}
+ .gamebar #invite{padding:8px 7px}
+ #hand3dHint{bottom:82px;font-size:9px;white-space:normal;min-width:210px;line-height:1.4}
+ .actionDock{left:8px;bottom:171px}
+ #actionToggle{padding:9px 11px;font-size:10px}
+ .actionDock .interactions{grid-template-columns:repeat(2,minmax(100px,1fr));max-width:90vw;gap:5px}
+ .actionDock .interactions button{font-size:10px;min-width:0;min-height:40px;padding:8px}
+ #selectionInfo{bottom:128px!important;font-size:10px;max-width:70vw;left:50%}
+ .controls{bottom:calc(5px + env(safe-area-inset-bottom));gap:4px}
+ .controls button{font-size:10px;padding:8px 9px;min-height:39px}
+ #hand .playing-card{width:58px!important;min-width:58px!important;height:84px!important;margin:0!important}
+ .playing-card .card-pip{font-size:32px}
+ .player{max-width:90px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #hand3dHint{bottom:52px}
+ .actionDock{left:7px;bottom:56px}
+ .actionDock .interactions{grid-template-columns:repeat(3,minmax(92px,1fr));max-height:60dvh}
+ #selectionInfo{bottom:62px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .playing-card,.card,button{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
