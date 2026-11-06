@@ -7,6 +7,7 @@ let current=1,hasMore=false,refreshTimer=null,pending=false,requestSerial=0,sele
 const panels=[...document.querySelectorAll('[data-room-panel]')];
 const tabs=[...document.querySelectorAll('[data-room-tab]')];
 function showPanel(name){
+  clearInterval(refreshTimer);refreshTimer=null;
   for(const el of panels)el.hidden=el.dataset.roomPanel!==name;
   for(const el of tabs)el.setAttribute('aria-pressed',String(el.dataset.roomTab===name));
   if(name==='browse')refresh();
