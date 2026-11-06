@@ -1,48 +1,66 @@
 (() => {
 'use strict';
-// All sounds are synthesized locally from original note patterns; no downloaded audio or APIs.
+// Original upbeat 16-step lounge loop; synthesized locally without licensed audio.
 const button=document.getElementById('musicToggle');
+const panel=document.getElementById('audioPanel');
+const settings=document.getElementById('soundSettings');
+const bgmSlider=document.getElementById('bgmVolume');
+const sfxSlider=document.getElementById('sfxVolume');
 const AC=window.AudioContext||window.webkitAudioContext;
-let ctx=null,music=false,beat=0,timer=null,lastFx=0;
+let ctx=null,timer=null,step=0,playing=false,musicVolume=.22,effectVolume=.35,wantedMusic=true,lastFx=0;
+try{
+ const saved=localStorage.getItem('paw-v8-audio');
+ if(saved){const s=JSON.parse(saved);wantedMusic=s.music!==false;musicVolume=Math.max(0,Math.min(1,Number(s.bgm??.22)));effectVolume=Math.max(0,Math.min(1,Number(s.sfx??.35)));}
+}catch{}
+function save(){try{localStorage.setItem('paw-v8-audio',JSON.stringify({music:wantedMusic,bgm:musicVolume,sfx:effectVolume}))}catch{}}
 function audio(){if(!AC)return null;try{if(!ctx)ctx=new AC();if(ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx}catch{return null}}
-function tone(freq,duration=.12,volume=.045,type='sine',delay=0){
-  const c=audio();if(!c)return;const when=c.currentTime+delay;
-  const osc=c.createOscillator(),gain=c.createGain();
-  osc.type=type;osc.frequency.setValueAtTime(Math.max(55,freq),when);
-  gain.gain.setValueAtTime(.0001,when);
-  gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.012);
-  gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
-  osc.connect(gain);gain.connect(c.destination);
-  osc.start(when);osc.stop(when+duration+.02);
+function note(freq,duration=.1,gain=.1,type='triangle',delay=0,vol=effectVolume){
+ const c=audio();if(!c||!vol)return;
+ const osc=c.createOscillator(),v=c.createGain(),t=c.currentTime+delay;
+ osc.type=type;osc.frequency.setValueAtTime(Math.max(55,freq),t);
+ v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(Math.max(.0002,gain*vol),t+.009);
+ v.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ osc.connect(v);v.connect(c.destination);osc.start(t);osc.stop(t+duration+.022);
 }
-function sfx(kind='tap'){
-  const now=Date.now();if(now-lastFx<35)return;lastFx=now;
-  if(kind==='select'){tone(520,.08,.028,'triangle');tone(780,.09,.015,'sine',.035)}
-  else if(kind==='play'){tone(290,.12,.06,'triangle');tone(450,.10,.036,'sine',.07);tone(610,.13,.018,'sine',.13)}
-  else if(kind==='pass'){tone(230,.15,.025,'sine');tone(180,.17,.02,'sine',.075)}
-  else if(kind==='win'){[440,550,660,880].forEach((n,i)=>tone(n,.23,.04,'triangle',i*.13))}
-  else if(kind==='interact'){tone(660,.12,.03,'square');tone(990,.18,.026,'sine',.1)}
-  else if(kind==='shuffle'){for(let i=0;i<5;i++)tone(180+i*65,.065,.022,'triangle',i*.045)}
-  else tone(440,.07,.02,'sine');
+function sfx(type='tap'){
+ if(Date.now()-lastFx<26)return;lastFx=Date.now();
+ const chord=(arr,d=.1,typeName='triangle')=>arr.forEach((n,i)=>note(n,d,.13,typeName,i*.055));
+ if(type==='select')chord([490,670],.075);
+ else if(type==='play')chord([260,370,520],.12);
+ else if(type==='pass')chord([230,180],.16,'sine');
+ else if(type==='cut')chord([180,270,540,810],.20,'sawtooth');
+ else if(type==='special')chord([390,520,660,880],.17);
+ else if(type==='win')chord([440,550,660,880,990],.26);
+ else if(type==='shuffle')chord([180,230,280,330],.05);
+ else if(type==='interact')chord([680,900],.13);
+ else note(430,.06,.05);
 }
-// Gentle procedural background, original 16-beat melody.
-const melody=[220,0,261.63,329.63,0,392,329.63,0,246.94,0,293.66,369.99,0,329.63,293.66,0];
-const bass=[110,110,130.81,130.81,123.47,123.47,146.83,146.83];
-function tick(){
-  if(!music||document.hidden)return;
-  const index=beat++%16,top=melody[index];
-  if(top)tone(top,.26,.013,'triangle');
-  if(index%2===0)tone(bass[Math.floor(index/2)],.42,.018,'sine');
-  if(index%4===2)tone(880,.035,.004,'sine');
+const melody=[0,523.25,0,659.25,783.99,0,659.25,0,587.33,0,698.46,0,783.99,698.46,587.33,0,0,659.25,0,783.99,880,0,783.99,0,698.46,0,659.25,587.33,523.25,0,493.88,0];
+const bass=[130.81,130.81,146.83,146.83,123.47,123.47,164.81,164.81];
+function beat(){
+ if(!playing||document.hidden||!musicVolume)return;
+ const n=step++%32,m=melody[n];
+ if(m)note(m,.14,.12,'triangle',0,musicVolume);
+ if(n%4===0)note(bass[Math.floor(n/4)%8],.29,.18,'sine',0,musicVolume);
+ if(n%8===4)note(880,.025,.05,'square',0,musicVolume);
+ if(n%4===2)note(1200,.018,.022,'triangle',0,musicVolume);
 }
-function updateButton(){if(!button)return;button.textContent=music?'🎵 Nhạc: Bật':'🎵 Nhạc: Tắt';button.setAttribute('aria-pressed',String(music));button.title='Âm thanh hiệu ứng được bật khi thao tác; nhấn để '+(music?'tắt':'bật')+' nhạc nền';}
+function update(){
+ if(button){button.textContent=playing?'🎵 Nhạc: Bật':'🎵 Nhạc: Tắt';button.setAttribute('aria-pressed',String(playing))}
+ if(bgmSlider)bgmSlider.value=String(Math.round(musicVolume*100));
+ if(sfxSlider)sfxSlider.value=String(Math.round(effectVolume*100));
+}
 function setMusic(on){
-  music=!!on&&!!AC;clearInterval(timer);timer=null;
-  if(music){audio();beat=0;tick();timer=setInterval(tick,360)}
-  updateButton();return music;
+ wantedMusic=!!on;clearInterval(timer);timer=null;playing=false;
+ if(wantedMusic&&AC){audio();playing=true;step=0;beat();timer=setInterval(beat,173)}
+ update();save();return playing;
 }
-button?.addEventListener('click',()=>{sfx('tap');setMusic(!music)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx?.suspend().catch(()=>{});else if(music)ctx?.resume().catch(()=>{})});
-window.PawAudio={sfx,setMusic,musicEnabled:()=>music};
-updateButton();
+function startForGame(){if(!playing&&wantedMusic)setMusic(true)}
+button?.addEventListener('click',()=>setMusic(!playing));
+settings?.addEventListener('click',()=>{if(panel)panel.hidden=!panel.hidden});
+bgmSlider?.addEventListener('input',e=>{musicVolume=Number(e.target.value)/100;update();save()});
+sfxSlider?.addEventListener('input',e=>{effectVolume=Number(e.target.value)/100;update();save()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx?.suspend().catch(()=>{});else if(playing)ctx?.resume().catch(()=>{})});
+window.PawAudio={sfx,setMusic,startForGame,musicEnabled:()=>playing,volumes:()=>({music:musicVolume,effects:effectVolume})};
+update();
 })();
