@@ -5,8 +5,8 @@ const SKILLS=[
  {id:'hide_card',name:'Giấu bài',rank:'D',price:0,description:'Giấu (loại) một lá trên tay mình khỏi ván.',kind:'discard_self',cooldownTurns:3,maxUsesPerMatch:2,icon:'🫳',starter:true},
  {id:'secret_swap',name:'Đổi lén',rank:'C',price:1500,description:'Đổi một lá với lá ngẫu nhiên trên tay đối thủ.',kind:'swap_random',cooldownTurns:5,maxUsesPerMatch:1,icon:'🔄'},
  {id:'peek_cards',name:'Nhìn trộm',rank:'B',price:4000,description:'Xem ngẫu nhiên 3 lá của đối thủ.',kind:'peek_three',cooldownTurns:4,maxUsesPerMatch:2,icon:'👁'},
- {id:'boxing',name:'Đấm bốc',rank:'A',price:10000,description:'Cú đấm bông hài hước, không khóa lượt hợp lệ.',kind:'visual',cooldownTurns:3,maxUsesPerMatch:2,icon:'🥊'},
- {id:'water_gun',name:'Súng nước',rank:'A',price:12000,description:'Phun nước vào đối thủ, hiệu ứng hình ảnh.',kind:'visual',cooldownTurns:3,maxUsesPerMatch:2,icon:'💦'},
+ {id:'boxing',name:'Đấm bốc',rank:'A',price:10000,description:'Choáng! Đối thủ buộc bỏ lượt tiếp theo.',kind:'force_pass',cooldownTurns:3,maxUsesPerMatch:2,icon:'🥊'},
+ {id:'water_gun',name:'Súng nước',rank:'A',price:12000,description:'Bắn mất một lá ngẫu nhiên của đối thủ (không được xóa lá cuối).',kind:'remove_random',cooldownTurns:3,maxUsesPerMatch:2,icon:'💦'},
  {id:'do_thanh',name:'Đỗ Thánh',rank:'S',price:60000,description:'Chọn 1 lá và tráo lấy lá mong muốn từ tay đối thủ, giữ nguyên 52 lá.',kind:'transform_swap',cooldownTurns:0,maxUsesPerMatch:1,icon:'✨'}
 ];
 const OUTFITS=[
