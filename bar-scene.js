@@ -12,6 +12,8 @@ mesh(box,0x332724,0,1.4,-9,12,5,.2);
 mesh(box,0x78543b,0,-.3,-7,9.6,1.1,.8);
 mesh(box,0xc19660,0,.3,-6.9,9.8,.12,.96);
 for(let j=0;j<3;j++){mesh(box,0x806242,0,1+j*.6,-8.7,8.4,.08,.3);for(let i=0;i<8;i++)mesh(box,[0x5aa58c,0xbc6c68,0xe5af60][j],-3.7+i,1.2+j*.6,-8.5,.16,.34,.16)}
+const sign=document.createElement('canvas');sign.width=512;sign.height=150;const ctx=sign.getContext('2d');
+if(ctx){ctx.textAlign='center';ctx.shadowBlur=17;ctx.shadowColor='#79ffd8';ctx.fillStyle='#b4ffe7';ctx.font='bold 74px sans-serif';ctx.fillText('PAW PARTY',256,87);ctx.shadowBlur=0;ctx.fillStyle='#ecc28d';ctx.font='24px sans-serif';ctx.fillText('NEON ANIMAL BAR',256,132);const texture=new T.CanvasTexture(sign);texture.colorSpace=T.SRGBColorSpace;const panel=new T.Mesh(new T.PlaneGeometry(4.8,1.4),new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false}));panel.position.set(0,3.0,-8.82);group.add(panel)}
 const npcs=[];
 function npc(x,z,color,phase,walk=false){
 const p=new T.Group();p.position.set(x,0,z);group.add(p);
