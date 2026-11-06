@@ -10,7 +10,7 @@ const key=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,13)
 function message(id,text){const el=$(id);if(el)el.textContent=text}
 async function fetchShop(){
  await window.PawOnlineAuth.ensure();
- state=await window.PawOnlineAuth.request('shop');
+ state=await window.PawOnlineAuth.request('shop');try{localStorage.setItem('paw-v9-equipped-skin',state.inventory?.equippedSkin||'gamer_hoodie')}catch{}
  selected=[...(state.inventory?.equippedSkills||['hide_card'])];
  const me=await window.PawOnlineAuth.request('me');
  if($('shopBalance'))$('shopBalance').textContent='🪙 Xu online: '+money(me.coins)+' · Không dùng xu chơi bot';
