@@ -5,7 +5,7 @@
   "type": "commonjs",
   "scripts": {
     "start": "node --env-file=.env server.cjs",
-    "test": "node server-test.cjs",
+    "test": "node server-test.cjs && node online-test.cjs",
     "vercel-build": "node build.cjs",
     "db:init": "node --env-file=.env db-init.cjs"
   },
