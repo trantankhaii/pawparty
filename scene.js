@@ -13,7 +13,7 @@ window.PawScene = (() => {
     const camera=new T.PerspectiveCamera(57,1,.05,50);
     camera.position.set(0,4.4,6.0);camera.lookAt(0,.05,-.6);
     const baseCamera=camera.position.clone(),baseRotation=camera.rotation.clone();
-    const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(max-width: 700px)').matches?1.5:2));
+    const quality=window.PawUI?.quality||'auto';const preferLow=quality==='low'||(quality==='auto'&&matchMedia('(max-width:700px)').matches);const renderer=new T.WebGLRenderer({antialias:!preferLow});renderer.setPixelRatio(Math.min(devicePixelRatio,preferLow?1:quality==='high'?2:1.6));
     renderer.outputColorSpace=T.SRGBColorSpace;host.replaceChildren(renderer.domElement);
     scene.add(new T.HemisphereLight(0xfff4d6,0x234b3c,2.5));
     const light=new T.DirectionalLight(0xffddaa,3);light.position.set(2,7,4);scene.add(light);
@@ -159,7 +159,7 @@ window.PawScene = (() => {
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();keyboardCard=clamp(keyboardCard+(e.key==='ArrowRight'?1:-1),0,handCards.length-1);scrollOffset=clamp(-((keyboardCard-(handCards.length-1)/2)*.27),-limitScroll(),limitScroll());}
       if((e.key==='Enter'||e.key===' ')&&handCards[keyboardCard]!==undefined&&typeof onPick==='function'){e.preventDefault();onPick(handCards[keyboardCard]);}
     });
-    const bar=window.PawBar?.create(T,scene,{low:matchMedia('(max-width:700px)').matches||Math.min(devicePixelRatio,2)>1.7});let specialUntil=0,specialPower=0;
+    const bar=window.PawBar?.create(T,scene,{low:preferLow});let specialUntil=0,specialPower=0;
     const propCard=new T.Mesh(cardGeo,material(47));rig.add(propCard);propCard.visible=false;
     const glove=new T.Group();right.g.add(glove);ball(0xf19c48,glove,0,.1,-.18,.26,.24,.25);box(0xf5de9a,glove,0,-.1,-.1,.3,.12,.2);glove.visible=false;
     const gun=new T.Group();right.g.add(gun);box(0x5bc5da,gun,0,.18,-.24,.15,.18,.48);box(0xf2c356,gun,0,.07,-.08,.13,.24,.14);ball(0xf099bc,gun,0,.34,-.19,.12,.12,.2);gun.visible=false;
