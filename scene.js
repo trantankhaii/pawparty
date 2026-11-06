@@ -52,7 +52,7 @@ window.PawScene = (() => {
     const cardMaterials=new Map(),cards3d=[],tableMeshes=[],flying=[];
     const cardGeo=new T.PlaneGeometry(.235,.335);
     const tableGeo=new T.PlaneGeometry(.60,.85);
-    const tableRoot=new T.Group();scene.add(tableRoot);
+    const tableRoot=new T.Group();scene.add(tableRoot);const tableGlow=new T.PointLight(0xf3c56c,0,5);tableGlow.position.set(0,1.45,-.4);scene.add(tableGlow);
     let cardKey='',handCards=[],handSelected=new Set(),scrollOffset=0,tableSignature='',tableBooted=false;
     const raycaster=new T.Raycaster(),mouse=new T.Vector2();
     let onPick=pendingHandler;
@@ -167,9 +167,9 @@ window.PawScene = (() => {
     const stars=Array.from({length:8},()=>{let d=mesh(new T.OctahedronGeometry(.1),0xffdf6a,scene);d.visible=false;return d});
     let animation=null;
     function act(kind,target=1){const start=performance.now();animation={kind,target,start,duration:kind==='peek'?1900:1500};actionUntil=start+animation.duration;}
-    function special(kind,power=.8){specialUntil=performance.now()+750;specialPower=Math.max(0,Math.min(1,power));}
+    function special(kind,power=.8){specialUntil=performance.now()+750;specialPower=Math.max(0,Math.min(1,power));tableGlow.color.setHex(kind==='heart_pig'?0xff6b93:kind==='long_straight'?0x79dfff:kind==='cut_quad'?0xffba52:0xf2dc9f);}
     function frame(now){if(document.querySelector('#game').hidden)return;
-      const breath=Math.sin(now*.0018)*.012;bar?.update(now);
+      const breath=Math.sin(now*.0018)*.012;bar?.update(now);tableGlow.intensity=now<specialUntil?specialPower*(1.6+Math.sin(now*.026)*.65):0;
       left.g.position.copy(left.base);right.g.position.copy(right.base);left.g.rotation.set(0,0,0);right.g.rotation.set(0,0,0);
       left.g.position.y+=breath;right.g.position.y+=breath;fan.position.set(scrollOffset,-.57+breath,-1.85);fan.rotation.set(0,0,0);
       cards3d.forEach(m=>{const rise=handSelected.has(m.userData.cardId)?.115:0;m.position.y+=(m.userData.baseY+rise-m.position.y)*.23;m.position.z+=((handSelected.has(m.userData.cardId)?.075:0)-m.position.z)*.23;});
