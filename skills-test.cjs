@@ -41,4 +41,32 @@ testGame();
  assert(g.discard.includes(from));
  assert.equal(new Set([...g.hands.flat(),...g.discard]).size,52);
 }
+
+{
+ const g=G.deal(),actor=g.turn,target=(actor+1)%4;
+ g.first=false;
+ G.Skills.apply(g,actor,'boxing',{targetSeat:target},['boxing']);
+ assert.equal(g.skillState.skipTurns[target],1,'Boxing arms a forced pass for the next turn');
+ const initialTargetHand=g.hands[target].length;
+ G.play(g,actor,[g.hands[actor][0]]);
+ assert.equal(g.turn,(target+1)%4,'Boxing skips target automatically without a client request');
+ assert.equal(g.events.at(-1).kind,'forced_pass');
+ assert.equal(g.events.at(-1).actor,target);
+ assert.equal(g.skillState.skipTurns[target],0);
+ assert.equal(g.hands[target].length,initialTargetHand,'Boxing is not a card-removing effect');
+}
+{
+ const g=G.deal(),actor=g.turn,target=(actor+1)%4;
+ g.first=false;
+ const previous=g.hands[target].length;
+ const r=G.Skills.apply(g,actor,'water_gun',{targetSeat:target},['water_gun']);
+ assert.equal(g.hands[target].length,previous-1,'Water gun removes exactly one target card');
+ assert(g.discard.includes(r.privateResult.removedCard),'Removed card is kept in the discard pile');
+ assert.equal(g.events.at(-1).removedCard,r.privateResult.removedCard,'Everyone can render the destroyed-card effect');
+ assert.equal(new Set([...g.hands.flat(),...g.discard]).size,52,'Water gun preserves exactly 52 unique cards');
+ const g2=G.deal(),shooter=g2.turn,victim=(shooter+1)%4;
+ g2.first=false;g2.hands[victim]=[g2.hands[victim][0]];
+ assert.throws(()=>G.Skills.apply(g2,shooter,'water_gun',{targetSeat:victim},['water_gun']),/lá cuối/);
+ assert.equal(g2.skillState.used[shooter].water_gun,undefined,'Rejected water-gun effect consumes no use');
+}
 console.log('PASS: 6 God Cards, 20 outfits, cooldowns, private peeks and unique 52-card swaps');
