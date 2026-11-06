@@ -43,10 +43,11 @@ function createShopService(db){
  async function bill(id,key,amount,event,session){
    const user=await users.findOne({_id:id},{session,projection:{coins:1}});
    if(!user)throw new ShopError('UNAUTHORIZED','Tài khoản không tồn tại',401);
-   if(user.coins<amount)throw new ShopError('INSUFFICIENT_COINS','Bạn không đủ xu',409);
+   const balanceBefore=user.coins;
+   if(balanceBefore<amount)throw new ShopError('INSUFFICIENT_COINS','Bạn không đủ xu',409);
    const spent=await users.updateOne({_id:id,coins:{$gte:amount}},{$inc:{coins:-amount}},{session});
    if(spent.modifiedCount!==1&&amount>0)throw new ShopError('INSUFFICIENT_COINS','Bạn không đủ xu',409);
-   const response={success:true,...event,price:amount,balance:user.coins-amount};
+   const response={success:true,...event,price:amount,balance:balanceBefore-amount};
    await transactions.insertOne({_id:id+':'+key,userId:id,idempotencyKey:key,amount,currency:'coins',type:event.type||'purchase',itemId:event.itemId||null,createdAt:new Date(),response},{session});
    return response;
  }
