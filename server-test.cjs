@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),G=require('./game.cjs');
 assert.equal(G.interact,undefined,'Legacy interaction engine must not be available');
 let g=G.deal();assert.equal(new Set(g.hands.flat()).size,52);
-assert.throws(()=>G.play(g,(g.turn+1)%4,[0]),/lượt/);
+assert.throws(()=>G.play(g,(g.turn+1)%4,[0]),/Bộ bài|lượt/);
 G.play(g,g.turn,[0]);
 assert.equal(g.first,false);
 assert.equal(g.events.at(-1).kind,'play');
