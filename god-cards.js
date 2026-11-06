@@ -1,7 +1,7 @@
 (function godHudModule(){
 'use strict';
 const $=id=>document.getElementById(id);
-const hud=$('godHud'),deck=$('godHudCards'),hint=$('godTargetHint'),picker=$('godDestPicker'),feedback=$('godFeedback');
+const hud=$('godHud'),deck=$('godHudCards'),hint=$('godTargetHint'),picker=$('godDestPicker'),feedback=$('godFeedback'),toggle=$('godHudToggle');
 const defs={
  hide_card:{name:'Giấu bài',rank:'D',uses:2,cool:3,one:true},
  secret_swap:{name:'Đổi lén',rank:'C',uses:1,cool:5,one:true,target:true},
@@ -11,9 +11,20 @@ const defs={
  do_thanh:{name:'Đỗ Thánh',rank:'S',uses:1,cool:0,one:true,pick:true}
 };
 const ranks=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],suits=['♠','♣','♦','♥'];
-let context=null,pending=null,sending=false,lastRoom='',info='';
+let context=null,pending=null,sending=false,lastRoom='',info='',railCollapsed=false;
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
 const label=id=>ranks[Math.floor(id/4)]+suits[id%4];
+function setRail(collapsed){
+ railCollapsed=!!collapsed;
+ hud?.classList.toggle('is-collapsed',railCollapsed);
+ if(toggle){
+  toggle.textContent=railCollapsed?'▾':'▴';
+  toggle.setAttribute('aria-expanded',String(!railCollapsed));
+  toggle.setAttribute('aria-label',railCollapsed?'Mở bộ Thần Bài':'Thu gọn bộ Thần Bài');
+  toggle.title=railCollapsed?'Hiện các thẻ Thần Bài':'Thu gọn để nhìn rõ bàn chơi';
+ }
+}
+toggle?.addEventListener('click',()=>setRail(!railCollapsed));
 function notice(msg){info=msg;if(feedback)feedback.textContent=msg;}
 function cancel(){pending=null;render();}
 function close(){context=null;pending=null;sending=false;lastRoom='';if(hud)hud.hidden=true;if(hint)hint.hidden=true;if(picker)picker.hidden=true;document.getElementById('players')?.classList.remove('picking-target');}
@@ -72,6 +83,7 @@ function targetTap(seat){
 function destination(id){if(!pending||pending.step!=='card')return;if(context.chosen?.length!==1||context.chosen[0]!==pending.from){pending=null;notice('Hãy chọn lại một lá trên tay.');render();return}const skill=pending.skillId;pending=null;activate(skill,null,id);}
 function render(){
  if(!hud||!deck||!context)return;
+ hud.classList.toggle('is-collapsed',railCollapsed);
  const room=context.room,g=room?.game;
  if(room.mode!=='skill'){close();return}
  hud.hidden=false;
