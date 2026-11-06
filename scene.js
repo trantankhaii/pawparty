@@ -160,7 +160,7 @@ window.PawScene = (() => {
     const drops=Array.from({length:28},()=>{let d=ball(0x73d8f4,scene,0,0,0,.035);d.visible=false;return d});
     const stars=Array.from({length:8},()=>{let d=mesh(new T.OctahedronGeometry(.1),0xffdf6a,scene);d.visible=false;return d});
     let animation=null;
-    function act(kind,target=1){const start=performance.now();animation={kind,target,start,duration:kind==='peek'?1900:1500};actionUntil=start+animation.duration;}
+    function act(kind,target=1){const start=performance.now();animation={kind,target,start,duration:kind==='peek'?1900:1500};actionUntil=start+animation.duration;if(['react','punch','water'].includes(kind))characters?.triggerReact(Math.max(1,Math.min(3,target)),start);}
     function special(kind,power=.8){specialUntil=performance.now()+750;specialPower=Math.max(0,Math.min(1,power));tableGlow.color.setHex(kind==='heart_pig'?0xff6b93:kind==='long_straight'?0x79dfff:kind==='cut_quad'?0xffba52:0xf2dc9f);}
     function frame(now){if(document.querySelector('#game').hidden)return;
       const breath=Math.sin(now*.0018)*.012;bar?.update(now);characters?.update(now);tableGlow.intensity=now<specialUntil?specialPower*(1.6+Math.sin(now*.026)*.65):0;
