@@ -41,7 +41,7 @@ for(const low of [true,false]){
  const saloon=sandbox.window.PawSaloon.create(T,scene,{low});
  assert.equal(saloon.npcCount,low?3:8);
  assert.equal(scene.children.length,1);
- const all=saloon.group.children;
+ const all=scene.children[0].children;
  assert(all.length>=100,'Fully furnished room must contain substantial geometry');
  for(let t=0;t<2500;t+=80)saloon.update(t);
  const floor=all.find(x=>x instanceof InstancedMesh&&x.count>200);
