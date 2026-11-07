@@ -242,6 +242,7 @@ async function main(){
   assert.equal(rematch.game.first,false);
   await success('POST','/api/bot/leave',{id:rematch.id},auth[0]);
   assert.equal(await wallet(),beforeBot+20);
+  delete process.env.ADSENSE_REWARDED_ENABLED;
   assert.equal((await success('GET','/api/ads/config')).enabled,false);
   process.env.ADSENSE_CLIENT='ca-pub-0000000000000000';
   process.env.ADSENSE_REWARDED_ENABLED='true';
