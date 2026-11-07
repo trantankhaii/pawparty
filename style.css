@@ -520,3 +520,12 @@ header{position:relative;z-index:20}
 #game.hand-3d #players{display:none}
 
 #game.hand-3d .targetPicker{display:none}
+
+.extra-tables{width:min(94vw,720px);max-height:calc(100dvh - 24px);overflow:auto}
+.extra-tables label{display:block;margin:8px 0}
+.extra-tables input,.extra-tables select{max-width:100%;padding:8px}
+.extra-tables button{margin:4px;min-height:40px}
+#extraPlayers{display:flex;flex-wrap:wrap;gap:4px}
+#extraPlayers p{margin:0;padding:6px 8px;border:1px solid #947246;border-radius:8px}
+#extraContent{overflow:hidden}
+#extraNotice{overflow-wrap:anywhere;color:#ffce81}

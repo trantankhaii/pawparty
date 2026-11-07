@@ -12,7 +12,8 @@
           "skills.cjs",
           "shop-catalog.cjs",
           "shop-service.cjs",
-          "facebook-auth.cjs"
+          "facebook-auth.cjs",
+          "tables.cjs"
         ]
       }
     },

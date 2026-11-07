@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const Module=require('node:module');
-const maps={users:new Map(),rooms:new Map(),registrationLimits:new Map(),inventories:new Map(),shopTransactions:new Map(),facebookSessions:new Map()};
+const maps={extraTables:new Map(),users:new Map(),rooms:new Map(),registrationLimits:new Map(),inventories:new Map(),shopTransactions:new Map(),facebookSessions:new Map()};
 function clone(x){return structuredClone(x)}
 function get(obj,key){return key.split('.').reduce((o,k)=>o?.[k],obj)}
 function matches(doc,query){
@@ -165,6 +165,38 @@ async function main(){
   assert.equal(state().players[state().game.turn].id,state().previousWinner);
   assert.equal(state().game.first,false);
   console.log('PASS: rematch readiness, idempotency, winner leads, leave and refill');
+  // The added modes share the real API authentication and coin ledger.
+  for(const mode of ['dice','race','baccarat','blackjack','poker']){
+    const table=await success('POST','/api/tables/create',{mode,bet:10},auth[0]);
+    const post=(route,body={},seat=0)=>success('POST','/api/tables/'+route,{id:table.id,round:table.round,...body},auth[seat]);
+    const before=await success('GET','/api/me',null,auth[0]);
+    await post('bet',{pick:0});
+    await post('bet',{pick:0});
+    const reserved=mode==='poker'?50:10;
+    assert.equal((await success('GET','/api/me',null,auth[0])).coins,before.coins-reserved);
+    let state=await post('start');
+    if(mode==='blackjack'&&state.phase==='play'){
+      assert.equal(state.dealer.length,1);
+      state=await post('act',{revision:state.revision,action:'stand'});
+    }
+    if(mode==='poker'){
+      assert(state.players.some(p=>p.bot));
+      assert(state.players.every(p=>!p.cards));
+      for(let i=0;state.phase==='play'&&i<12;i++)state=await post('act',{revision:state.revision,action:state.due?'call':'check'});
+    }
+    assert.equal(state.phase,'result');
+    assert.equal((await success('GET','/api/me',null,auth[0])).coins,before.coins-reserved+state.payout);
+    await post('state');
+    assert.equal((await success('GET','/api/me',null,auth[0])).coins,before.coins-reserved+state.payout);
+    assert.equal((await post('next')).round,2);
+    await post('leave');
+  }
+  const multi=await success('POST','/api/tables/create',{mode:'dice',bet:10},auth[0]);
+  const guests=[...auth];
+  for(let i=4;i<6;i++)guests.push((await success('POST','/api/register',{name:'Extra guest '+i})).token);
+  for(let i=1;i<5;i++)assert.equal((await success('POST','/api/tables/join',{id:multi.id},guests[i])).players.length,i+1);
+  assert.equal((await call('POST','/api/tables/join',{id:multi.id},guests[5])).status,400);
+  console.log('PASS: five online modes, 1–5 players, private cards and single coin settlement');
   // Fresh handler in Facebook-only mode: anonymous registration and every protected API must be rejected.
   process.env.AUTH_MODE='facebook';
   delete require.cache[require.resolve('./server.cjs')];
