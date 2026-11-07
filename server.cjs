@@ -1,5 +1,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');const {MongoClient}=require('mongodb');const G=require('./game.cjs');const {createShopService}=require('./shop-service.cjs');const {createFacebookAuth}=require('./facebook-auth.cjs');
 const {createService:createExtraTables,isMode:isExtraMode}=require('./tables.cjs');
+const {createBotGames}=require('./bot-game.cjs');
+const Ads=require('./reward-ads.cjs');
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const secret=(value,salt)=>crypto.scryptSync(value,salt,32).toString('hex');
 const error=m=>{throw new Error(m)};
@@ -46,10 +48,19 @@ await db.collection('registrationLimits').createIndex({expires:1},{expireAfterSe
 const fb=createFacebookAuth(db,users);await fb.init();const fbRequired=process.env.AUTH_MODE==='facebook';
 const extraRooms=db.collection('extraTables');
 const extraTables=createExtraTables({rooms:extraRooms,users,transaction});
-const shop=createShopService(db);shop.setClient(client);await db.collection('shopTransactions').createIndex({userId:1,createdAt:-1});
-return async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};try{const url=new URL(req.url,'http://local');if(!url.pathname.startsWith('/api/')){const allowed=new Set(['index.html','privacy.html','app.js','scene.js','rules.js','style.css','mobile.css','online.js','ui.js','audio.js','room-list.js','saloon-npcs.js','saloon-scene.js','effects.js','shop.js','god-cards.js','costumes.js','characters.js','artwork.js','skill-fx.js','facebook-ui.js','tables-ui.js','tables-scene.js']);const file=url.pathname==='/'?'index.html':url.pathname.slice(1);if(!allowed.has(file)){res.writeHead(404);return res.end()}const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};res.writeHead(200,{'Content-Type':types[path.extname(file)]+'; charset=utf-8'});return fs.createReadStream(path.join(__dirname,file)).pipe(res)}
+const shop=createShopService(db);shop.setClient(client);const botGames=createBotGames({users,shop,transaction}),rewards=Ads.createRewards({users,transaction});await db.collection('shopTransactions').createIndex({userId:1,createdAt:-1});
+return async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};try{const url=new URL(req.url,'http://local');if(!url.pathname.startsWith('/api/')&&url.pathname!=='/ads.txt'){const allowed=new Set(['index.html','privacy.html','app.js','scene.js','rules.js','style.css','mobile.css','online.js','ui.js','audio.js','room-list.js','saloon-npcs.js','saloon-scene.js','effects.js','shop.js','god-cards.js','costumes.js','characters.js','artwork.js','skill-fx.js','facebook-ui.js','tables-ui.js','tables-scene.js','reward-ads.js']);const file=url.pathname==='/'?'index.html':url.pathname.slice(1);if(!allowed.has(file)){res.writeHead(404);return res.end()}const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};res.writeHead(200,{'Content-Type':types[path.extname(file)]+'; charset=utf-8'});return fs.createReadStream(path.join(__dirname,file)).pipe(res)}
 let body={};if(req.method==='POST'){if(req.body!==undefined){body=typeof req.body==='string'?JSON.parse(req.body):req.body;if(JSON.stringify(body).length>12000)error('Yêu cầu quá lớn')}else{let data='';for await(const chunk of req){data+=chunk;if(data.length>12000)error('Yêu cầu quá lớn')}body=JSON.parse(data||'{}')}if(!body||Array.isArray(body)||typeof body!=='object')error('Yêu cầu không hợp lệ');if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)error('Origin không hợp lệ')}
 if(await fb.handle(req,res,url))return;
+if(req.method==='GET'&&['/ads.txt','/api/ads/txt'].includes(url.pathname)){
+ const {client}=Ads.config();
+ if(!/^ca-pub-\d{16}$/.test(client))return send(404,{error:'Chưa cấu hình nhà xuất bản.'});
+ res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});
+ return res.end('google.com, '+client.slice(3)+', DIRECT, f08c47fec0942fa0\n');
+}
+if(req.method==='GET'&&url.pathname==='/api/ads/config'){
+ const config=Ads.config();return send(200,config.enabled?{...config,reward:Ads.REWARD}:{enabled:false});
+}
 if(req.method==='GET'&&url.pathname==='/api/health')return send(200,{ok:true,database:'ready',authMode:fbRequired?'facebook':'guest'});
 if(req.method==='GET'&&url.pathname==='/api/rooms'){
   const page=Math.max(1,Math.min(100,Number.parseInt(url.searchParams.get('page'),10)||1));
@@ -92,6 +103,8 @@ if(req.method==='GET'&&url.pathname==='/api/shop')return send(200,await shop.cat
 if(req.method==='GET'&&url.pathname==='/api/inventory')return send(200,await shop.inventory(user._id));
 if(req.method==='GET'&&url.pathname==='/api/me'){const inv=await shop.inventory(user._id);return send(200,{name:user.name,avatar:user.facebookAvatar||null,facebook:!!user.facebookId,coins:user.coins,active:user.active,equippedSkin:inv.equippedSkin,unlockedSkillSlots:inv.unlockedSkillSlots});}
 if(req.method==='GET'&&url.pathname==='/api/room'){await advance(url.searchParams.get('id'),user._id);const room=await rooms.findOne({_id:url.searchParams.get('id')});if(!room)error('Không tìm thấy phòng');return send(200,G.view(room,user._id))}
+if(req.method==='POST'&&url.pathname.startsWith('/api/bot/'))return send(200,await botGames(url.pathname.slice(9),user,body));
+if(req.method==='POST'&&url.pathname.startsWith('/api/ads/'))return send(200,await rewards(url.pathname.slice(9),user,body));
 if(req.method==='POST'&&url.pathname.startsWith('/api/tables/'))return send(200,await extraTables(url.pathname.slice('/api/tables/'.length),user,body));
 if(req.method!=='POST')return send(404,{error:'Không tìm thấy API'});
 if(url.pathname==='/api/shop/buy')return send(200,await shop.purchase(user._id,body));

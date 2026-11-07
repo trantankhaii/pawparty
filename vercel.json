@@ -13,7 +13,9 @@
           "shop-catalog.cjs",
           "shop-service.cjs",
           "facebook-auth.cjs",
-          "tables.cjs"
+          "tables.cjs",
+          "bot-game.cjs",
+          "reward-ads.cjs"
         ]
       }
     },
@@ -26,6 +28,7 @@
     }
   ],
   "routes": [
+    {"src": "/ads.txt", "dest": "/api/index.js?route=ads/txt"},
     {
       "src": "/api/(.*)",
       "dest": "/api/index.js?route=$1"
