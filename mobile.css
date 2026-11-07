@@ -8,3 +8,23 @@ html,body{overscroll-behavior-y:none}button{touch-action:manipulation;-webkit-ta
 /* v9.4: raise held cards slightly on phones, preserving room for controls. */
 @media(max-width:700px) and (min-height:541px){#hand{bottom:114px}#selectionInfo{bottom:198px}}
 @media(max-height:540px) and (orientation:landscape){#hand{bottom:55px}#selectionInfo{bottom:123px}}
+
+#fullscreenPrompt{position:absolute;z-index:20;top:calc(48px + env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));padding:5px 8px;font-size:11px}
+#fullscreenNotice{margin:6px 0 0;font-size:11px;line-height:1.4}
+body:has(#game:not([hidden])):is(:fullscreen,:-webkit-full-screen) header,
+html:is(:fullscreen,:-webkit-full-screen) body:has(#game:not([hidden])) header{display:none}
+html:is(:fullscreen,:-webkit-full-screen) #game{height:100dvh;min-height:0}
+@media (max-height:570px) and (orientation:landscape) and (pointer:coarse){
+ body:has(#game:not([hidden])) header{display:none}
+ body:has(#game:not([hidden])){overflow:hidden}
+ #game{height:100dvh;min-height:0;width:100%;overflow:hidden}
+ #game .gamebar{top:max(4px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+ #game .controls{bottom:max(4px,env(safe-area-inset-bottom));width:100%;justify-content:center;flex-wrap:nowrap;padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
+ #game .controls button{min-height:34px;padding:5px clamp(4px,1vw,10px);white-space:nowrap}
+ #game #hand{bottom:calc(44px + env(safe-area-inset-bottom));width:min(83vw,650px);justify-content:safe center}
+ #game #hand3dHint{bottom:calc(42px + env(safe-area-inset-bottom))}
+ #game .audio-panel{top:calc(42px + env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));max-height:calc(100dvh - 58px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+ #game .god-hud{left:max(8px,env(safe-area-inset-left));bottom:calc(42px + env(safe-area-inset-bottom));max-height:48dvh;overflow:auto}
+ #game .player:first-child{left:max(8px,env(safe-area-inset-left))}
+ #game .player:nth-child(3){right:max(8px,env(safe-area-inset-right))}
+}
