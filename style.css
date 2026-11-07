@@ -515,3 +515,6 @@ header{position:relative;z-index:20}
 #game.max-hd .gamebar{background:linear-gradient(180deg,#182a23ed,#0c1712cc);border-bottom:1px solid #e7c7805c}
 #game.max-hd .player{border-color:#dab96c78;box-shadow:0 5px 16px #030b08a8}
 #game.max-hd .primary{background:linear-gradient(150deg,#ffecad,#c99b47);color:#241908;box-shadow:0 4px 18px #09070285}
+
+/* Keep opponent controls available when WebGL is unavailable. */
+#game.hand-3d #players{display:none}
