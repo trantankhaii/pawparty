@@ -3,10 +3,10 @@
 (() => {
 'use strict';
 window.PawSaloonNPCs=(()=>{
-function create(T,root,{low=false}={}){
+function create(T,root,{low=false,maxHD=false}={}){
  const group=new T.Group();group.name='Saloon life';root.add(group);
  const geos={
-  sphere:new T.SphereGeometry(1,low?10:16,low?8:12),
+  sphere:new T.SphereGeometry(1,low?10:maxHD?24:16,low?8:maxHD?18:12),
   box:new T.BoxGeometry(1,1,1),
   cyl:new T.CylinderGeometry(1,1,1,low?10:16),
   cone:new T.ConeGeometry(1,1,low?10:16),
@@ -31,7 +31,7 @@ function create(T,root,{low=false}={}){
   {role:'bouncer',animal:'bear',fur:0xa98d73,coat:0x4e5967,hat:0x353534,x:9.9,z:-9.65,angle:-.55,phase:4.5},
   {role:'musician',animal:'fox',fur:0xd38858,coat:0x8f5d64,hat:0x43344a,x:9.45,z:-4.2,angle:-1.0,phase:2.7},
   {role:'patron',animal:'cat',fur:0xe1b8a1,coat:0x7f7a4c,hat:0x6b422b,x:-6.3,z:-8.0,angle:-.35,phase:5.6},
-  {role:'walker',animal:'dog',fur:0xb9a083,coat:0x695979,hat:0x3f3947,x:7.2,z:-9.15,angle:1.6,phase:6.8}
+  {role:'cleaner',animal:'dog',fur:0xb9a083,coat:0x695979,hat:0x3f3947,x:7.2,z:-9.15,angle:1.6,phase:6.8}
  ];
  // The low setting deliberately retains a bartender, customer and one animated server.
  const selection=low?[cast[0],cast[2],cast[3]]:cast;
@@ -71,7 +71,9 @@ function create(T,root,{low=false}={}){
    const elbow=new T.Group();elbow.position.y=-.48;upper.add(elbow);
    part(elbow,'sphere',p.coat,0,-.15,.01,.13,.22,.14);
    const hand=new T.Group();hand.position.set(0,-.36,.09);elbow.add(hand);
-   part(hand,'sphere',p.fur,0,0,0,.15,.13,.13);
+   part(hand,'sphere',p.fur,0,0,0,.13,.11,.115);
+   part(hand,'sphere',p.fur,-side*.087,.043,.055,.055,.08,.056);
+   for(let i=0;i<3;i++)part(hand,'sphere',p.fur,(i-1)*.055,-.064,.045,.036,.060,.060);
    return {upper,elbow,hand};
   }
   const left=arm(-1),right=arm(1);
@@ -85,18 +87,30 @@ function create(T,root,{low=false}={}){
   }
   const bandana=part(torso,'box',0xd8b77c,0,.74,.27,.35,.07,.08);bandana.rotation.z=.08;
   const prop=new T.Group();right.hand.add(prop);
+  const cloth=new T.Group();left.hand.add(cloth);
   if(p.role==='bartender'||p.role==='guest'||p.role==='patron'){
     part(prop,'cyl',0xf6e4c1,0,.04,.03,.12,.22,.12);
     part(prop,'torus',0xd8bc8b,.17,.06,.03,.095,.08,.07);
-    if(p.role==='bartender')part(prop,'box',0xfaf7e8,-.09,-.16,.02,.20,.19,.04);
+    if(p.role==='bartender')part(cloth,'box',0xfaf7e8,0,-.07,.08,.22,.16,.07);
   }
   if(p.role==='waiter'){
-    part(prop,'cyl',0xc6a16a,0,.06,0,.45,.035,.45);
+    prop.position.set(-.12,.02,.08);
+    part(prop,'cyl',0xc6a16a,0,.11,0,.45,.055,.45);
     for(let j=-1;j<=1;j++)part(prop,'cyl',[0xa8dee1,0xe6cd9e,0xd69680][j+1],j*.22,.19,0,.075,.14,.075);
   }
   if(p.role==='musician'){
-    part(prop,'box',0xac753f,0,.01,.13,.34,.38,.15);
-    part(prop,'cyl',0x685039,.03,.02,.2,.15,.05,.15);
+    torso.add(prop);
+    prop.position.set(-.03,.23,.43);prop.rotation.z=-.23;
+    part(prop,'sphere',0xac753f,.13,0,0,.34,.26,.10);
+    part(prop,'sphere',0xca8d48,-.12,0,0,.24,.20,.10);
+    part(prop,'sphere',0x302821,.035,0,.091,.09,.09,.018);
+    part(prop,'box',0x87562f,-.42,.02,0,.62,.085,.075);
+    part(prop,'box',0xb98149,-.75,.02,0,.16,.13,.075);
+    for(let j=0;j<4;j++)part(prop,'box',0xe8d8b0,-.31,j*.017-.02,.105,1.04,.005,.005);
+  }
+  if(p.role==='cleaner'){
+   part(prop,'cyl',0x815934,0,-.53,0,.028,1.66,.028);
+   part(prop,'box',0xc09a64,0,-1.35,0,.33,.11,.15);
   }
   // Sitting spectators use actual stools and subtly bent knees.
   const sitting=['pianist','guest','patron'].includes(p.role);
@@ -124,32 +138,62 @@ function create(T,root,{low=false}={}){
    a.left.elbow.rotation.x=-.25;
    a.right.elbow.rotation.x=-.28;
    if(p.role==='bartender'){
-    a.right.upper.rotation.x=-.5+Math.sin(t*2.4)*.30;
-    a.right.elbow.rotation.x=-.65+Math.sin(t*2.4+1)*.22;
-    a.left.upper.rotation.x=-.55;
+    const polish=Math.sin(t*2.8);
+    a.head.rotation.x=.20;
+    a.right.upper.rotation.x=-.63;
+    a.right.upper.rotation.z=-.31;
+    a.right.elbow.rotation.x=-.95;
+    a.prop.rotation.x=1.58;
+    a.left.upper.rotation.x=-.65+polish*.08;
+    a.left.upper.rotation.z=.36;
+    a.left.elbow.rotation.x=-.95+polish*.15;
    }else if(p.role==='pianist'){
-    a.left.upper.rotation.x=-.8+Math.sin(t*4.0)*.26;
-    a.right.upper.rotation.x=-.8+Math.sin(t*4.2+1.2)*.24;
-    a.left.elbow.rotation.x=-.7;a.right.elbow.rotation.x=-.7;
+    a.head.rotation.x=.14;
+    a.left.upper.rotation.x=-.72+Math.sin(t*5.6)*.06;
+    a.right.upper.rotation.x=-.72+Math.sin(t*6.3+1.2)*.07;
+    a.left.elbow.rotation.x=-.65+Math.sin(t*8.1)*.10;
+    a.right.elbow.rotation.x=-.65+Math.sin(t*7.4)*.10;
    }else if(p.role==='guest'||p.role==='patron'){
-    const sip=(Math.sin(t*.85+phase)+1)/2;
-    a.right.upper.rotation.x=-.2-sip*.7;
-    a.right.elbow.rotation.x=-.35-sip*.4;
-   }else if(p.role==='waiter'||p.role==='walker'){
-    const walk=t*.58+phase;
-    const dx=p.role==='walker'?.85:.50, dz=.48;
-    a.n.position.x=a.originX+dx*Math.sin(walk);
-    a.n.position.z=a.originZ+dz*Math.cos(walk);
-    a.n.rotation.y=Math.atan2(dx*Math.cos(walk),-dz*Math.sin(walk));
-    const step=Math.sin(t*4.4+phase);
-    a.n.position.y=-1.12+.035*Math.abs(step);
-    a.left.upper.rotation.x=step*.29;
-    a.right.upper.rotation.x=(p.role==='waiter'?-.50:0)-step*(p.role==='waiter'?.07:.24);
-    a.legs[0].rotation.x=-step*.28;
-    a.legs[1].rotation.x=step*.28;
+    const sip=Math.pow(.5+.5*Math.sin(t*.71+phase),7);
+    a.right.upper.rotation.x=-.36-sip*.77;
+    a.right.upper.rotation.z=-.30;
+    a.right.elbow.rotation.x=-.58-sip*.56;
+    a.prop.rotation.x=-(a.right.upper.rotation.x+a.right.elbow.rotation.x)+sip*.38;
+    a.head.rotation.x=-sip*.12;
+   }else if(p.role==='waiter'){
+    // Present the tray with two supporting palms and keep the drinks upright.
+    const present=Math.pow(.5+.5*Math.sin(t*.75+phase),4);
+    a.torso.rotation.x=.06+present*.12;
+    a.head.rotation.x=.10+present*.10;
+    a.left.upper.rotation.x=a.right.upper.rotation.x=-.46-present*.15;
+    a.left.upper.rotation.z=.22;
+    a.right.upper.rotation.z=-.22;
+    a.left.elbow.rotation.x=a.right.elbow.rotation.x=-1.05+present*.12;
+    a.prop.rotation.x=-(a.right.upper.rotation.x+a.right.elbow.rotation.x+a.torso.rotation.x);
+    a.prop.rotation.z=.22-a.torso.rotation.z;
+   }else if(p.role==='cleaner'){
+    const sweep=Math.sin(t*1.5+phase);
+    a.torso.rotation.x=.10;
+    a.torso.rotation.y=sweep*.16;
+    a.head.rotation.x=.27;
+    a.right.upper.rotation.x=-.36+sweep*.16;
+    a.right.upper.rotation.z=-.29;
+    a.right.elbow.rotation.x=-.55;
+    a.left.upper.rotation.x=-.46+sweep*.12;
+    a.left.upper.rotation.z=.36;
+    a.left.elbow.rotation.x=-.78;
+    a.prop.rotation.x=.90-sweep*.13;
+    a.prop.rotation.z=.23;
    }else if(p.role==='musician'){
-    a.torso.rotation.z=Math.sin(t*1.8+phase)*.085;
-    a.right.upper.rotation.x=-.6+Math.sin(t*3.8)*.25;
+    const strum=Math.sin(t*7);
+    a.torso.rotation.z=Math.sin(t*1.35+phase)*.045;
+    a.head.rotation.x=.12;
+    a.left.upper.rotation.x=-.63;
+    a.left.upper.rotation.z=-.12;
+    a.left.elbow.rotation.x=-.8+Math.sin(t*1.7)*.12;
+    a.right.upper.rotation.x=-.46+strum*.13;
+    a.right.upper.rotation.z=-.45;
+    a.right.elbow.rotation.x=-.83+strum*.13;
    }else if(p.role==='bouncer'){
     a.left.upper.rotation.z=-.7;a.right.upper.rotation.z=.7;
    }

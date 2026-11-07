@@ -26,9 +26,10 @@ window.PawScene = (() => {
     const light=new T.DirectionalLight(0xffdba7,2.5);light.position.set(2,7,4);scene.add(light);
     if(maxHD){
       light.castShadow=true;
-      light.shadow.mapSize.set(2048,2048);
+      const shadowSize=Math.min(4096,renderer.capabilities.maxTextureSize);
+      light.shadow.mapSize.set(shadowSize,shadowSize);
       Object.assign(light.shadow.camera,{left:-11,right:11,top:9,bottom:-9,near:.5,far:30});
-      light.shadow.normalBias=.045;
+      light.shadow.normalBias=.025;
       light.shadow.bias=-.00015;
       light.shadow.camera.updateProjectionMatrix();
     }
@@ -58,6 +59,42 @@ window.PawScene = (() => {
     // Every held card is a real independent 3D mesh with a separate touch/click target.
     const cardMaterials=new Map(),cards3d=[],tableMeshes=[],flying=[];
     const cardGeo=new T.PlaneGeometry(.235,.335);
+    const flameTime={value:0};
+    const flameMaterial=maxHD?new T.ShaderMaterial({
+      uniforms:{time:flameTime},transparent:true,depthWrite:false,
+      blending:T.AdditiveBlending,side:T.DoubleSide,
+      vertexShader:`varying vec2 coords;
+        void main(){coords=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader:`
+        uniform float time;
+        varying vec2 coords;
+        void main(){
+          vec2 p=(coords-.5)*vec2(1.52,1.42);
+          vec2 edge=abs(p)-.5;
+          float distance=length(max(edge,0.0))+min(max(edge.x,edge.y),0.0);
+          float along=edge.x>edge.y?p.y*39.0+p.x*9.0:p.x*39.0+p.y*9.0;
+          float tongues=pow(.5+.5*sin(along-time*7.0+sin(along*.57-time*4.0)),3.0);
+          float extent=.032+.16*tongues*(.65+.35*sin(along*1.36+time*9.0));
+          float outside=smoothstep(-.024,.008,distance);
+          float fade=outside*(1.0-smoothstep(.008,extent,distance));
+          float rim=1.0-smoothstep(.004,.026,abs(distance));
+          float heat=1.0-smoothstep(.0,.09,max(distance,0.0));
+          vec3 blue=mix(vec3(.20,.13,1.0),vec3(.65,1.0,.97),heat);
+          gl_FragColor=vec4(blue,clamp(fade*.78+rim*.62,0.0,1.0));
+        }`
+    }):null;
+    const flameGeometries=new Map();
+    function addFlame(card){
+      if(!flameMaterial)return;
+      const {width,height}=card.geometry.parameters;
+      if(!flameGeometries.has(card.geometry)){
+        flameGeometries.set(card.geometry,new T.PlaneGeometry(width*1.52,height*1.42));
+      }
+      const flame=new T.Mesh(flameGeometries.get(card.geometry),flameMaterial);
+      flame.position.z=.003;
+      flame.renderOrder=3;
+      card.add(flame);
+    }
     const tableGeo=new T.PlaneGeometry(.69,.98);
     const tableRoot=new T.Group();scene.add(tableRoot);const tableGlow=new T.PointLight(0xf3c56c,0,5);tableGlow.position.set(0,1.45,-.4);scene.add(tableGlow);
     let cardKey='',handCards=[],handSelected=new Set(),scrollOffset=0,tableSignature='',tableBooted=false;
@@ -99,6 +136,7 @@ window.PawScene = (() => {
       cardKey=key;const previousY=new Map(cards3d.map(m=>[m.userData.cardId,m.position.y]));const previousZ=new Map(cards3d.map(m=>[m.userData.cardId,m.position.z]));handCards=[...cards];handSelected=new Set(selected);fan.clear();cards3d.length=0;
       handCards.forEach((id,i)=>{
         const m=new T.Mesh(cardGeo,material(id));
+        addFlame(m);
         m.userData.cardId=id;m.userData.baseX=(i-(handCards.length-1)/2)*.27;m.userData.baseY=-Math.abs(i-(handCards.length-1)/2)*.006;
         m.position.set(m.userData.baseX,previousY.get(id)??m.userData.baseY,previousZ.get(id)??0);
         m.rotation.z=-(i-(handCards.length-1)/2)*.011;
@@ -120,6 +158,7 @@ window.PawScene = (() => {
         const lane=(batch-(safe.length-1)/2)*.20;
         play.cards.forEach((id,i)=>{
           const m=new T.Mesh(tableGeo,material(id));
+          addFlame(m);
           const fresh=batch===safe.length-1;m.scale.set(fresh?1.02:.80,fresh?1.02:.80,1);
           const destination=new T.Vector3(lane+(i-(play.cards.length-1)/2)*spread,.065+batch*.004,-.20-(safe.length-1-batch)*.85);
           m.rotation.x=-Math.PI/2;
@@ -176,7 +215,7 @@ window.PawScene = (() => {
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();keyboardCard=clamp(keyboardCard+(e.key==='ArrowRight'?1:-1),0,handCards.length-1);scrollOffset=clamp(-((keyboardCard-(handCards.length-1)/2)*.27),-limitScroll(),limitScroll());}
       if((e.key==='Enter'||e.key===' ')&&handCards[keyboardCard]!==undefined&&typeof onPick==='function'){e.preventDefault();onPick(handCards[keyboardCard]);}
     });
-    const bar=window.PawSaloon?.create(T,scene,{low:preferLow});let specialUntil=0,specialPower=0;
+    const bar=window.PawSaloon?.create(T,scene,{low:preferLow,maxHD});let specialUntil=0,specialPower=0;
     const propCard=new T.Mesh(cardGeo,material(47));rig.add(propCard);propCard.visible=false;
     const glove=new T.Group();right.g.add(glove);ball(0xf19c48,glove,0,.1,-.18,.26,.24,.25);box(0xf5de9a,glove,0,-.1,-.1,.3,.12,.2);glove.visible=false;
     const gun=new T.Group();right.g.add(gun);box(0x5bc5da,gun,0,.18,-.24,.15,.18,.48);box(0xf2c356,gun,0,.07,-.08,.13,.24,.14);ball(0xf099bc,gun,0,.34,-.19,.12,.12,.2);gun.visible=false;
@@ -185,35 +224,16 @@ window.PawScene = (() => {
     let animation=null;
     function act(kind,target=1){const start=performance.now();animation={kind,target,start,duration:kind==='peek'?1900:1500};actionUntil=start+animation.duration;if(['react','punch','water'].includes(kind))characters?.triggerReact(Math.max(1,Math.min(3,target)),start);}
     function special(kind,power=.8){specialUntil=performance.now()+750;specialPower=Math.max(0,Math.min(1,power));tableGlow.color.setHex(kind==='heart_pig'?0xff6b93:kind==='long_straight'?0x79dfff:kind==='cut_quad'?0xffba52:0xf2dc9f);}
-    let wisps=[];
     if(maxHD){
       table.receiveShadow=true;
       felt.receiveShadow=true;
-      const shadows=object=>object.traverse(mesh=>{
-        if(mesh.isMesh&&mesh.material?.isMeshStandardMaterial)mesh.castShadow=true;
-      });
-      for(const animal of animals)shadows(animal.g);
-      const canvas=document.createElement('canvas');
-      canvas.width=canvas.height=64;
-      const ctx=canvas.getContext('2d');
-      const glow=ctx.createRadialGradient(32,32,0,32,32,32);
-      glow.addColorStop(0,'#fff');
-      glow.addColorStop(.25,'#c9ffff');
-      glow.addColorStop(.55,'#68dedf99');
-      glow.addColorStop(1,'#429df900');
-      ctx.fillStyle=glow;
-      ctx.fillRect(0,0,64,64);
-      const map=new T.CanvasTexture(canvas);
-      wisps=Array.from({length:18},()=>{
-        const sprite=new T.Sprite(new T.SpriteMaterial({
-          map, color:0x8cffff, transparent:true, depthWrite:false,
-          blending:T.AdditiveBlending, toneMapped:false
-        }));
-        scene.add(sprite);
-        return sprite;
+      for(const animal of animals)animal.g.traverse(mesh=>{
+        if(mesh.isMesh&&mesh.material?.isMeshStandardMaterial){
+          mesh.castShadow=true;
+          mesh.receiveShadow=true;
+        }
       });
     }
-    const wispPosition=new T.Vector3();
     function frame(now){if(document.querySelector('#game').hidden)return;
       const breath=Math.sin(now*.0018)*.012;bar?.update(now);characters?.update(now);tableGlow.intensity=now<specialUntil?specialPower*(1.6+Math.sin(now*.026)*.65):0;
       left.g.position.copy(left.base);right.g.position.copy(right.base);left.g.rotation.set(0,0,0);right.g.rotation.set(0,0,0);
@@ -231,22 +251,7 @@ window.PawScene = (() => {
         if(kind==='react')victim.head.rotation.z=Math.sin(p*20)*pulse*.15;if(['punch','water','report','react'].includes(kind)&&p>.4){stars.forEach((s,i)=>{s.visible=true;const theta=now*.008+i*Math.PI/4;s.position.set(aim.x+Math.cos(theta)*.7,2+Math.sin(theta)*.25,aim.z+.1);s.rotation.y=theta});}
         if(p>=1)animation=null;
       }
-      if(maxHD){
-        const movingCards=flying.length?flying:tableMeshes;
-        for(let i=0;i<wisps.length;i++){
-          const hand=i<9, cards=hand?cards3d:movingCards;
-          const sprite=wisps[i], card=cards[i%Math.max(cards.length,1)];
-          sprite.visible=!!card;
-          if(!card)continue;
-          const phase=(now*.0006+i*.271)%1;
-          const angle=phase*Math.PI*2+i;
-          const size=hand?.08:.24;
-          wispPosition.set(Math.cos(angle)*size,Math.sin(angle)*size,phase*size+.02);
-          sprite.position.copy(card.localToWorld(wispPosition));
-          sprite.material.opacity=Math.sin(phase*Math.PI)*.65;
-          sprite.scale.setScalar(size*(.65+phase));
-        }
-      }
+      flameTime.value=now*.001;
       renderer.render(scene,camera);
     }
     new ResizeObserver(()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;if(maxHD){const tall=height>width;renderer.setPixelRatio(Math.min((tall?1080:1920)/width,(tall?1920:1080)/height));}renderer.setSize(width,height);camera.aspect=width/height;const portrait=height>width*1.12;camera.fov=portrait?60:51;baseCamera.set(0,portrait?4.0:3.55,portrait?6.3:5.12);camera.position.copy(baseCamera);camera.lookAt(0,.05,-.6);baseRotation.copy(camera.rotation);rig.scale.setScalar(portrait?.94:1);rig.position.y=portrait?.03:-.04;camera.updateProjectionMatrix();adjustScroll()}).observe(host);

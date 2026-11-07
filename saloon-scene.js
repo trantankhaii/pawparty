@@ -3,7 +3,7 @@
 (() => {
 'use strict';
 window.PawSaloon=(()=>{
-function create(T,scene,{low=false}={}){
+function create(T,scene,{low=false,maxHD=false}={}){
  const root=new T.Group();root.name='The Copper Paw Saloon';scene.add(root);
  const geos={
   box:new T.BoxGeometry(1,1,1),
@@ -263,7 +263,16 @@ function create(T,scene,{low=false}={}){
   extraMaterials.push(pointsMaterial);
   dust=new T.Points(geometry,pointsMaterial);root.add(dust);
  }
- const npc=window.PawSaloonNPCs?.create(T,root,{low});
+ const npc=window.PawSaloonNPCs?.create(T,root,{low,maxHD});
+ if(maxHD){
+  inst.receiveShadow=true;
+  root.traverse(mesh=>{
+   if(mesh.isMesh&&mesh.material?.isMeshStandardMaterial&&!mesh.isInstancedMesh){
+    mesh.receiveShadow=true;
+    if(mesh.geometry!==floorGeo)mesh.castShadow=true;
+   }
+  });
+ }
  function update(ms){
   npc?.update(ms);
   const t=ms*.001;
