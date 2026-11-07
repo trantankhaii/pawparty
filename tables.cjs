@@ -91,7 +91,7 @@ function start(room){
   for(const horse of order){finishTime+=randomInt(450,1001);times[horse]=finishTime}
   room.phase='racing';
   room.race={starts:Date.now()+2300,times,order};
-  room.deadline=room.race.starts+finishTime+1700;
+  room.deadline=room.race.starts+finishTime+2400;
  }else if(room.mode==='baccarat'){
   room.result=baccarat(room.cards);
   const w=room.result.winner;
@@ -198,6 +198,11 @@ function raceProgress(room,now){
   return Math.max(0,Math.min(1,progress+Math.sin(progress*Math.PI*2+lane)*Math.sin(progress*Math.PI)*.021));
  });
 }
+function raceView(room,now){
+ const first=room.race.order[0],started=now>=room.race.starts;
+ return {progress:raceProgress(room,now),sampledAt:now,startsAt:room.race.starts,
+  startIn:Math.max(0,room.race.starts-now),firstFinished:started&&now>=room.race.starts+room.race.times[first]?first:null};
+}
 function tick(room){
  if(room.phase==='racing'){
   if(room.deadline>Date.now())return false;
@@ -220,7 +225,7 @@ function view(room,id){
  const result=room.phase==='result';
  return {id:room._id,name:room.name,mode:room.mode,bet:room.bet,choices:modes[room.mode],racePays:room.mode==='race'?racePays:undefined,
   revision:room.revision,round:room.round,phase:room.phase,deadline:room.deadline,
-  race:room.phase==='racing'?{progress:raceProgress(room,Date.now()),startIn:Math.max(0,room.race.starts-Date.now()),firstFinished:Date.now()>=room.race.starts+room.race.times[room.race.order[0]]?room.race.order[0]:null}:undefined,shakeRemaining:room.phase==='shake'?Math.max(0,room.shakeEndsAt-Date.now()):undefined,host:room.players[0]===own,
+  race:room.phase==='racing'?raceView(room,Date.now()):undefined,shakeRemaining:room.phase==='shake'?Math.max(0,room.shakeEndsAt-Date.now()):undefined,host:room.players[0]===own,
   hasBets:bettors(room).length>0,pick:own.pick,payout:result?own.payout:undefined,done:own.done,
   cards:own.cards,board:room.board,dealer:room.dealer?(result?room.dealer:[room.dealer[0]]):undefined,
   yourTurn:room.turn===id,turnName:actors(room).find(p=>p.id===room.turn)?.name,

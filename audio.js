@@ -22,6 +22,24 @@ function note(freq,duration=.1,gain=.1,type='triangle',delay=0,vol=effectVolume)
  v.gain.exponentialRampToValueAtTime(.0001,t+duration);
  osc.connect(v);v.connect(c.destination);osc.start(t);osc.stop(t+duration+.022);
 }
+let noiseBuffer;
+function noise(duration,volume,frequency,delay=0){
+ const c=audio();
+ if(!c||!effectVolume||!c.createBuffer)return;
+ if(!noiseBuffer){
+  noiseBuffer=c.createBuffer(1,c.sampleRate*2,c.sampleRate);
+  const channel=noiseBuffer.getChannelData(0);
+  for(let i=0;i<channel.length;i++)channel[i]=Math.random()*2-1;
+ }
+ const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
+ const at=c.currentTime+delay;
+ source.buffer=noiseBuffer;filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=.68;
+ gain.gain.setValueAtTime(.0001,at);
+ gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*effectVolume),at+Math.min(.12,duration*.25));
+ gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+ source.connect(filter);filter.connect(gain);gain.connect(c.destination);
+ source.start(at,Math.random()*.25);source.stop(at+duration);
+}
 function sfx(type='tap'){
  if(Date.now()-lastFx<26)return;lastFx=Date.now();
  const chord=(arr,d=.1,typeName='triangle')=>arr.forEach((n,i)=>note(n,d,.13,typeName,i*.055));
@@ -30,8 +48,10 @@ function sfx(type='tap'){
  else if(type==='pass')chord([230,180],.16,'sine');
  else if(type==='cut')chord([180,270,540,810],.20,'sawtooth');
  else if(type==='special')chord([390,520,660,880],.17);
- else if(type==='race-start'){note(92,.20,.20,'sawtooth');note(155,.075,.20,'square');}
- else if(type==='hoof'){note(105,.055,.10,'triangle');note(82,.06,.08,'triangle',.10);}
+ else if(type==='race-start'){noise(.34,.65,1250);note(92,.18,.17,'sawtooth');noise(.29,.12,650,.15);}
+ else if(type==='hoof'){note(105,.060,.085,'triangle');noise(.055,.14,440);note(82,.07,.07,'triangle',.094);noise(.057,.09,590,.094);}
+ else if(type==='race-wind')noise(1.86,.056,450);
+ else if(type==='race-finish'){noise(1.55,.18,1600);noise(.83,.12,920,.21);chord([440,554,659,880],.26);}
  else if(type==='dice-win'){note(120,.11,.16,'sawtooth');chord([523,659,784,1047],.25);}
  else if(type==='dice-loss')chord([330,262,196],.25,'sine');
  else if(type==='win')chord([440,550,660,880,990],.26);

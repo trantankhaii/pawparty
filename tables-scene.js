@@ -30,7 +30,7 @@ async function open(host,mode,onInteract){
  scene.add(new T.HemisphereLight(race?0xfff4d9:0xffe0bc,race?0x6b7d64:0x4d4774,race?2.2:1.65));
  const sun=new T.DirectionalLight(race?0xffe7be:0xffd693,race?2.6:2.9);
  sun.position.set(race?-6:2,13,6);sun.castShadow=!low;
- sun.shadow.mapSize.setScalar(Math.min(max?4096:2048,renderer.capabilities.maxTextureSize));
+ sun.shadow.mapSize.setScalar(Math.min(max&&!race?4096:2048,renderer.capabilities.maxTextureSize));
  Object.assign(sun.shadow.camera,{left:-16,right:16,top:12,bottom:-12,near:1,far:45});
  sun.shadow.normalBias=.035;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
  const materials=new Map();
@@ -48,8 +48,9 @@ async function open(host,mode,onInteract){
  let deckStack, standMarker;
  let cast, crowd, cup, dicePhase='open', diceAt=0, diceResult=null, diceMeshes=[], horses=[];
  const trackLength=5000;
- let racePick=null,raceWinner=null,racePhase='open',raceStartAt=0,raceLaunchPlayed=false,nextHoof=0;
- let racePosition=[],raceTarget=[],raceTargetAt=0,raceSpeed=[],raceFirstAt=0,raceFirstLane=0,raceParticles;
+ let racePick=null,raceWinner=null,racePhase='open',raceStartAt=0,raceLaunchPlayed=false,nextHoof=0,nextWind=0;
+ let racePosition=[],raceSamples=[],raceClockOffset=Infinity,raceFirstAt=0,raceFirstLane=0,raceParticles;
+ let chaseBlend=0,lastRaceFrame=-Infinity;
  const raceExtras=[];
  function instances(geo,material,count,transform){
   const mesh=new T.InstancedMesh(geo,material,count);
@@ -458,41 +459,68 @@ async function open(host,mode,onInteract){
   });
  }
  const observer=new ResizeObserver(resize);observer.observe(host);resize();
+ // Render slightly behind server time so most frames interpolate two confirmed positions.
+ const raceBuffer=1150;
+ function sampledProgress(lane,at){
+  const next=raceSamples.findIndex(sample=>sample.time>=at);
+  if(next===0)return raceSamples[0].positions[lane];
+  if(next>0){
+   const a=raceSamples[next-1],b=raceSamples[next];
+   const t=(at-a.time)/(b.time-a.time);
+   return T.MathUtils.lerp(a.positions[lane],b.positions[lane],t);
+  }
+  const b=raceSamples.at(-1);
+  if(!b)return 0;
+  const a=raceSamples.at(-2);
+  if(!a)return b.positions[lane];
+  const rate=Math.max(0,(b.positions[lane]-a.positions[lane])/(b.time-a.time));
+  return Math.min(1,b.positions[lane]+Math.max(0,at-b.time)*rate);
+ }
+ let previousFrame=0;
  renderer.setAnimationLoop(now=>{
+  const dt=Math.min(.05,(now-(previousFrame||now-16))/1000);
+  previousFrame=now;
+
   cast?.update(now);crowd?.update(now);animateDice(now);
   if(race){
-   const moving=racePhase==='racing'&&now>=raceStartAt;
+   const renderAt=Math.max(lastRaceFrame,now-raceClockOffset-raceBuffer);
+   lastRaceFrame=renderAt;
+   const moving=racePhase==='racing'&&renderAt>=raceStartAt;
    if(moving&&!raceLaunchPlayed){raceLaunchPlayed=true;window.PawAudio?.sfx('race-start')}
-   if(moving&&now>nextHoof){
-    nextHoof=now+285;
-    if(racePosition.some(p=>p<.999))window.PawAudio?.sfx('hoof');
+   if(moving&&now>nextHoof&&racePosition.some(p=>p<.999)){
+    nextHoof=now+235;
+    window.PawAudio?.sfx('hoof');
+   }
+   if(moving&&now>nextWind&&racePosition.some(p=>p<.999)){
+    nextWind=now+1750;
+    window.PawAudio?.sfx('race-wind');
    }
    horses.forEach((horse,i)=>{
-    const target=raceTarget[i]||0;
-    const extrapolate=moving?Math.min(1.7,Math.max(0,(now-raceTargetAt)/1000))*(raceSpeed[i]||0):0;
-    const estimate=Math.min(target>=1?1:.999, target+extrapolate);
-    const progress=racePhase==='result'?1:racePhase==='open'?0:Math.max(racePosition[i]||0,(racePosition[i]||0)+(estimate-(racePosition[i]||0))*.22);
+    const previous=racePosition[i]||0;
+    const target=racePhase==='result'?1:moving?sampledProgress(i,renderAt):0;
+    // A small convergence cap avoids a teleport after a stalled network request.
+    const progress=racePhase==='open'?0:Math.min(1,previous+Math.min(dt*.075,Math.max(0,target-previous)));
     racePosition[i]=progress;
     horse.root.position.x=trackLength*progress;
-    const gait=moving&&progress<.998?Math.sin(now*.024+i):0;
+    const gait=moving&&progress<.9999?Math.sin(now*.024+i):0;
     horse.body.position.y=1.03+Math.abs(gait)*.16;
     horse.legs.forEach((leg,j)=>{leg.rotation.z=gait*(j%2===Math.floor(j/2)?-.74:.74)});
    });
    const first=raceWinner??-1;
-   if(first>=0&&!raceFirstAt&&racePhase==='racing'){
-    raceFirstAt=now;raceFirstLane=first;window.PawAudio?.sfx('dice-win');
+   if(first>=0&&!raceFirstAt&&racePosition[first]>=.9999){
+    raceFirstAt=now;raceFirstLane=first;window.PawAudio?.sfx('race-finish');
    }
    const horse=horses[racePick??(racePhase==='open'?-1:0)];
    if(horse){
     const x=horse.root.position.x,z=horse.root.position.z;
-    camera.position.x+=(x-8.7-camera.position.x)*.18;
-    camera.position.y+=(4.2-camera.position.y)*.11;
-    camera.position.z+=(z+3.15-camera.position.z)*.11;
-    camera.lookAt(x+3.8,1.1,z);
+    chaseBlend=Math.min(1,chaseBlend+dt*2.2);
+    const mix=chaseBlend*chaseBlend*(3-2*chaseBlend);
+    camera.position.set(T.MathUtils.lerp(startCamera.x,x-8.7,mix),T.MathUtils.lerp(startCamera.y,4.2,mix),T.MathUtils.lerp(startCamera.z,z+3.15,mix));
+    camera.lookAt((x+3.8)*mix,.8+.3*mix,z*mix);
     sun.position.set(x-6,13,z+6);
     sun.target.position.set(x,0,z);
    }else{
-    camera.position.lerp(startCamera,.12);
+    chaseBlend=0;camera.position.lerp(startCamera,.12);
     camera.lookAt(0,.8,0);
     sun.position.set(-6,13,6);sun.target.position.set(0,0,0);
    }
@@ -534,16 +562,21 @@ async function open(host,mode,onInteract){
     racePick=Number.isInteger(room.pick)?room.pick:null;
     const was=racePhase;racePhase=room.phase;
     if(racePhase==='open'){
-     racePosition=[];raceTarget=[];raceSpeed=[];raceLaunchPlayed=false;raceFirstAt=0;raceWinner=null;
+     racePosition=[];raceSamples=[];raceClockOffset=Infinity;lastRaceFrame=-Infinity;
+     raceLaunchPlayed=false;raceFirstAt=0;raceWinner=null;nextHoof=nextWind=0;
     }else if(racePhase==='racing'){
-     const now=performance.now();
-     if(was!=='racing')raceStartAt=now+room.race.startIn;
-     const dt=(now-raceTargetAt)/1000;
-     if(dt>.08&&raceTarget.length){
-      raceSpeed=room.race.progress.map((p,i)=>Math.max(0,(p-raceTarget[i])/dt));
+     const {sampledAt,startsAt,progress,firstFinished}=room.race;
+     if(was!=='racing'){
+      raceStartAt=startsAt;
+      raceSamples=[{time:Math.min(startsAt,sampledAt)-1,positions:[0,0,0,0,0,0]}];
+      raceClockOffset=Infinity;
      }
-     raceTarget=room.race.progress;raceWinner=room.race.firstFinished;
-     raceTargetAt=now;
+     const observed=performance.now()-sampledAt;
+     // Adjust to a faster sample gradually so network jitter cannot move the clock backwards.
+     raceClockOffset=Number.isFinite(raceClockOffset)?Math.max(raceClockOffset-30,Math.min(raceClockOffset+4,observed)):observed;
+     if(sampledAt>raceSamples.at(-1).time)raceSamples.push({time:sampledAt,positions:progress});
+     raceSamples=raceSamples.slice(-8);
+     raceWinner=firstFinished;
     }
    }
   },

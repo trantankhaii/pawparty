@@ -15,6 +15,7 @@ const rules={
 const cardName=c=>['2','3','4','5','6','7','8','9','10','J','Q','K','A'][Math.floor(c/4)]+['♠','♣','♦','♥'][c%4];
 const cards=list=>(list||[]).map(cardName).join('  ');
 let room=null, busy=false, timer, generation=0, stage=null, inspected='';
+let lastBalanceAt=0;
 let diceKey='',diceReadyAt=0,diceShowAt=0,diceEffect='',diceTimer;
 function notice(message){$('extraNotice').textContent=message}
 function action(label,handler,disabled=false){
@@ -203,10 +204,14 @@ async function poll(epoch){
   const v=await window.PawOnlineAuth.request('tables/state',{id:room.id});
   if(epoch!==generation||!room)return;
   if(!busy&&(v.revision!==room.revision||v.phase==='racing')){room=v;render()}
-  const profile=await window.PawOnlineAuth.request('me');
-  if(epoch===generation&&$('coins'))$('coins').textContent=profile.coins.toLocaleString('vi-VN');
+  if(Date.now()-lastBalanceAt>4500&&v.phase!=='racing'){
+   lastBalanceAt=Date.now();
+   window.PawOnlineAuth.request('me').then(profile=>{
+    if(epoch===generation&&$('coins'))$('coins').textContent=profile.coins.toLocaleString('vi-VN');
+   }).catch(()=>{});
+  }
  }catch(e){notice(e.message)}
- if(epoch===generation&&room)timer=setTimeout(()=>poll(epoch),1600);
+ if(epoch===generation&&room)timer=setTimeout(()=>poll(epoch),room.phase==='racing'?650:1500);
 }
 $('extraLeave').onclick=()=>command('leave');
 $('extraFullscreen').onclick=async()=>{
