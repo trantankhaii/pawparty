@@ -76,11 +76,8 @@ function start(room){
  if(!players.length)fail('Cần ít nhất một người đặt cược.');
  room.phase='play';room.cards=deck(room.mode==='baccarat'?6:1);
  if(room.mode==='dice'){
-  const dice=Array.from({length:3},()=>randomInt(1,7));
-  const sum=dice.reduce((a,b)=>a+b,0);
-  room.result={dice,winner:dice.every(n=>n===dice[0])?-1:sum>=11?0:1};
-  for(const p of players)p.payout=p.pick===room.result.winner?room.bet*2:0;
-  finish(room);
+  room.phase='shake';
+  room.shakeEndsAt=Date.now()+2800;
  }else if(room.mode==='race'){
   let draw=randomInt(100),winner=raceWeights.findIndex(w=>(draw-=w)<0);
   room.result={winner,order:[winner,...raceWeights.map((_,i)=>i).filter(i=>i!==winner).sort((a,b)=>raceWeights[b]-raceWeights[a])]};
@@ -110,6 +107,14 @@ function start(room){
   room.turn=actors(room)[0].id;
   room.deadline=Date.now()+30000;
  }
+}
+function revealDice(room){
+ const dice=Array.from({length:3},()=>randomInt(1,7));
+ const sum=dice.reduce((a,b)=>a+b,0);
+ const winner=dice.every(n=>n===dice[0])?-1:sum>=11?0:1;
+ room.result={dice,winner,revealedAt:Date.now()};
+ for(const p of bettors(room))p.payout=p.pick===winner?room.bet*2:0;
+ finish(room);
 }
 function finishBlackjack(room){
  while(blackjack(room.dealer).value<17&&blackjack(room.dealer).score<23&&room.dealer.length<5)room.dealer.push(room.cards.pop());
@@ -192,7 +197,7 @@ function view(room,id){
  if(!own)fail('Bạn chưa vào bàn.');
  const result=room.phase==='result';
  return {id:room._id,name:room.name,mode:room.mode,bet:room.bet,choices:modes[room.mode],racePays:room.mode==='race'?racePays:undefined,
-  revision:room.revision,round:room.round,phase:room.phase,deadline:room.deadline,host:room.players[0]===own,
+  revision:room.revision,round:room.round,phase:room.phase,deadline:room.deadline,shakeRemaining:room.phase==='shake'?Math.max(0,room.shakeEndsAt-Date.now()):undefined,host:room.players[0]===own,
   hasBets:bettors(room).length>0,pick:own.pick,payout:result?own.payout:undefined,done:own.done,
   cards:own.cards,board:room.board,dealer:room.dealer?(result?room.dealer:[room.dealer[0]]):undefined,
   yourTurn:room.turn===id,turnName:actors(room).find(p=>p.id===room.turn)?.name,
@@ -237,7 +242,7 @@ function createService({rooms,users,transaction}){
   }else{
    if(!p)fail('Bạn chưa vào bàn.');
    if(route==='leave'){
-    if(room.phase==='play'&&Number.isInteger(p.pick))fail('Hãy đợi ván hiện tại kết thúc.');
+    if(['play','shake'].includes(room.phase)&&Number.isInteger(p.pick))fail('Hãy đợi ván hiện tại kết thúc.');
     if(room.phase==='open'&&Number.isInteger(p.pick))await users.updateOne({_id:id},{$inc:{coins:room.bet*(room.mode==='poker'?5:1)}},{session});
     room.players=room.players.filter(member=>member.id!==id);
     if(room.players.length){
@@ -248,12 +253,17 @@ function createService({rooms,users,transaction}){
    if(route==='bet'){
     if(room.phase!=='open'||room.round!==body.round)fail('Bàn đã chốt cược.');
     if(!Number.isInteger(body.pick)||!modes[room.mode][body.pick])fail('Cửa cược không hợp lệ.');
+    if(room.mode==='dice'&&Number.isInteger(p.pick)){
+     if(p.pick!==body.pick)fail('Cửa cược đã khóa cho ván này.');
+     return view(room,id);
+    }
     if(!Number.isInteger(p.pick)){
      const amount=room.bet*(room.mode==='poker'?5:1);
      const debit=await users.updateOne({_id:id,coins:{$gte:amount}},{$inc:{coins:-amount}},{session});
      if(!debit.matchedCount)fail('Không đủ xu.');
     }
     p.pick=body.pick;changed=true;
+    if(room.mode==='dice'&&room.players.every(member=>Number.isInteger(member.pick)))start(room);
    }else if(route==='start'||route==='next'){
     if(p!==room.players[0])fail('Chỉ chủ bàn có thể bắt đầu.');
     if(body.round!==room.round)fail('Ván đã thay đổi.');
@@ -267,6 +277,11 @@ function createService({rooms,users,transaction}){
       players:room.players.map(({id,name})=>({id,name}))};
     }
     changed=true;
+   }else if(route==='reveal'){
+    if(room.mode!=='dice'||room.round!==body.round||!Number.isInteger(p.pick))fail('Bạn chưa đặt cược ván này.');
+    if(room.phase==='result')return view(room,id);
+    if(room.phase!=='shake'||Date.now()<room.shakeEndsAt)fail('Chờ nhà cái lắc xong.');
+    revealDice(room);await credit(room,session);changed=true;
    }else if(route==='act'){
     if(body.round!==room.round||body.revision!==room.revision||changed)fail('Bàn vừa thay đổi, hãy thử lại.');
     act(room,id,body.action);await credit(room,session);changed=true;

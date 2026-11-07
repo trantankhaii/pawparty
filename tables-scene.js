@@ -43,7 +43,7 @@ async function open(host,mode){
  const box=(parent,...args)=>part(parent,boxGeo,...args);
  const ball=(parent,...args)=>part(parent,sphereGeo,...args);
  const cylinder=(parent,...args)=>part(parent,cylGeo,...args);
- let cast, diceMeshes=[], horses=[],raceStart=0,order=[],seenResult='';
+ let cast, crowd, cup, dicePhase='open', diceAt=0, diceResult=null, diceMeshes=[], horses=[],raceStart=0,order=[],seenResult='';
  if(race){
   box(scene,0x507846,0,-.19,0,70,.30,36).castShadow=false;
   box(scene,0xae8054,0,0,0,31,.07,10).castShadow=false;
@@ -116,7 +116,7 @@ async function open(host,mode){
    const points=[[-1,-1],[1,1],[-1,1],[1,-1],[0,0],[-1,0],[1,0]];
    const patterns=[[4],[0,1],[0,4,1],[0,1,2,3],[0,1,2,3,4],[0,1,2,3,5,6]];
    for(let i=0;i<3;i++){
-    const die=new T.Group();scene.add(die);die.position.set((i-1)*.57,1.80,-.28);
+    const die=new T.Group();scene.add(die);die.position.set((i-1)*.47,1.80,-1.36);
     box(die,0xf6e4ba,0,0,0,.48,.48,.48);
     faces.forEach(([x,y,z],face)=>{
      for(const dot of patterns[face]){
@@ -126,17 +126,46 @@ async function open(host,mode){
     });
     diceMeshes.push(die);
    }
+   cup=new T.Group();scene.add(cup);
+   cylinder(cup,0x5f2446,0,.32,0,.74,.66,.62,.28);
+   cylinder(cup,0xe1aa60,0,.07,0,.77,.10,.65,.70);
+   cylinder(cup,0x9e563c,0,.68,0,.54,.075,.46,.38);
+   ball(cup,0xd2a16b,-.64,.42,0,.22,.12,.10,.58);
+   box(cup,0xd2a16b,-.72,.32,0,.14,.33,.10,.58);
   }else{
    for(let i=0;i<9;i++)box(scene,i%2?0xeee1c8:0x71374d,-.06+i*.004,1.55+i*.016,-.88,.38,.015,.54).rotation.y=i*.021;
   }
   cast=window.PawCharacters?.create(T,scene,{low,floorY:0,positions:[
-   {x:0,z:-3.2,species:'cat',fur:0xd8a978,muzzle:0xf0c490},
+   {x:0,z:mode==='dice'?-2.65:-3.2,species:'cat',fur:0xd8a978,muzzle:0xf0c490},
    {x:-3.8,z:-1.6,species:'dog',fur:0xc3a48c,muzzle:0xe5c4a0},
    {x:3.8,z:-1.6,species:'rabbit',fur:0xc7bdad,muzzle:0xf1bfbe},
    {x:-3.7,z:1.6,species:'pig',fur:0xe9a4b0,muzzle:0xf1bfbe},
    {x:3.7,z:1.6,species:'dog',fur:0xc69d71,muzzle:0xf1c49a},
    {x:0,z:3.2,species:'cat',fur:0xbca891,muzzle:0xe6c9a5}
   ]});
+  if(mode==='dice'){
+   for(const side of [-1,1]){
+    for(let i=0;i<(low?2:3);i++){
+     const machine=new T.Group();scene.add(machine);
+     machine.position.set(side*(6.8+i*.85),0,-3.7-i*1.75);
+     machine.rotation.y=-side*.42;
+     box(machine,0x3e3154,0,1.15,0,1.02,2.32,.63);
+     box(machine,laneColors[(i+(side>0?3:0))%6],0,1.46,.33,.92,1.47,.12,.34);
+     box(machine,0x1e1932,0,1.48,.408,.73,1.18,.06);
+     for(let row=0;row<5;row++)for(let col=0;col<5;col++){
+      ball(machine,laneColors[(row+col+i)%6],(col-2)*.135+(row%2?.045:0),1.09+row*.17,.454,.038,.037,.018,.35);
+     }
+     box(machine,0xc3915c,0,.69,.42,.67,.10,.18,.5);
+     ball(machine,0xe54e73,.29,.55,.49,.08,.083,.075);
+    }
+   }
+   const positions=Array.from({length:low?3:6},(_,i)=>({
+    x:(i%2?1:-1)*(4.4+Math.floor(i/2)*.68),z:-5.25-Math.floor(i/2)*.9,
+    species:['cat','rabbit','dog','pig'][i%4],fur:[0xd4ac87,0xdac1a4,0xb88f79,0xd79597][i%4],muzzle:0xf0d4b1
+   }));
+   crowd=window.PawCharacters?.create(T,scene,{low,floorY:0,positions});
+   crowd?.setSkins(['gamer_hoodie','bear_pajamas','shadow_agent','hacker_neon','gamer_hoodie','bear_pajamas']);
+  }
   if(cast){
    cast.actors.forEach(actor=>{
     actor.root.visible=actor.rel===0;
@@ -152,9 +181,55 @@ async function open(host,mode){
   camera.fov=w<h?(race?65:61):(race?48:51);
   camera.updateProjectionMatrix();
  }
+ const down=new T.Vector3(0,-1,0),grip=new T.Vector3(),worldHand=new T.Vector3();
+ const upperVector=new T.Vector3(),foreVector=new T.Vector3();
+ function reach(arm,target){
+  const parent=arm.shoulder.parent;
+  const wrist=parent.worldToLocal(target.clone()).sub(arm.shoulder.position);
+  const distance=Math.max(.12,Math.min(.86,wrist.length()));
+  const axis=wrist.normalize();
+  const bend=new T.Vector3(0,-1,0).addScaledVector(axis,axis.y).normalize();
+  const upper=.47,fore=.415;
+  const along=(upper*upper-fore*fore+distance*distance)/(2*distance);
+  const elbow=axis.clone().multiplyScalar(along).addScaledVector(bend,Math.sqrt(Math.max(0,upper*upper-along*along)));
+  upperVector.copy(elbow).normalize();
+  arm.shoulder.quaternion.setFromUnitVectors(down,upperVector);
+  foreVector.copy(axis).multiplyScalar(distance).sub(elbow)
+   .applyQuaternion(arm.shoulder.quaternion.clone().invert()).normalize();
+  arm.elbow.quaternion.setFromUnitVectors(arm.hand.position.clone().normalize(),foreVector);
+ }
+ const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+ function animateDice(now){
+  if(!cup)return;
+  const seconds=(now-diceAt)/1000;
+  const gather=dicePhase==='shake'?smooth(seconds/.65):dicePhase==='result'?1:0;
+  const shaking=dicePhase==='shake'?smooth((seconds-.65)/.25)*(1-smooth((seconds-2.05)/.57)):0;
+  const open=dicePhase==='result'?smooth(seconds/.78):0;
+  cup.position.set(-.84*(1-gather)-open*.96+Math.sin(now*.035)*shaking*.17,1.55+shaking*.34+open*.53,-1.44+Math.sin(now*.021)*shaking*.09);
+  cup.rotation.set(shaking*Math.sin(now*.032)*.23,0,shaking*Math.sin(now*.027)*.26-open*.24);
+  const dealer=cast?.actors[0];
+  if(dealer){
+   dealer.head.rotation.x=.18-open*.12;
+   cup.updateMatrixWorld();
+   grip.set(-.57,.25,0);cup.localToWorld(grip);
+   const arm=dealer.leftArm;
+   reach(arm,grip);
+   arm.hand.getWorldPosition(worldHand);
+   const correction=worldHand.sub(grip);
+   if(correction.length()<.32)cup.position.add(correction);
+  }
+  const angles=[[-Math.PI/2,0],[Math.PI/2,0],[0,Math.PI/2],[0,-Math.PI/2],[0,0],[0,Math.PI]];
+  diceMeshes.forEach((die,i)=>{
+   die.visible=dicePhase==='open'||gather<.82||open>.23;
+   die.position.x=(i-1)*(.47-.16*gather)+Math.sin(i*2)*.025;
+   die.position.z=-1.42+Math.cos(i*2)*.12;
+   const face=(diceResult?.[i]||5)-1;
+   die.rotation.set(angles[face][0],0,angles[face][1]);
+  });
+ }
  const observer=new ResizeObserver(resize);observer.observe(host);resize();
  renderer.setAnimationLoop(now=>{
-  cast?.update(now);
+  cast?.update(now);crowd?.update(now);animateDice(now);
   if(race){
    const elapsed=now-raceStart;
    horses.forEach((horse,i)=>{
@@ -171,12 +246,10 @@ async function open(host,mode){
  stage={
   sync(room){
    if(cast)cast.actors.forEach((actor,i)=>{actor.root.visible=i===0||i<=room.players.length});
-   if(diceMeshes.length){
-    const angles=[[-Math.PI/2,0],[Math.PI/2,0],[0,Math.PI/2],[0,-Math.PI/2],[0,0],[0,Math.PI]];
-    diceMeshes.forEach((die,i)=>{
-     const face=(room.result?.dice?.[i]||5)-1;
-     die.rotation.set(angles[face][0],0,angles[face][1]);
-    });
+   if(cup&&room.phase!==dicePhase){
+    dicePhase=room.phase;
+    diceAt=performance.now()-(dicePhase==='shake'?Math.max(0,2800-room.shakeRemaining):0);
+    diceResult=room.result?.dice||null;
    }
    const key=room.id+'-'+room.round;
    if(race&&room.phase==='result'&&seenResult!==key){
@@ -184,7 +257,7 @@ async function open(host,mode){
    }else if(race&&room.phase==='open'){order=[]}
   },
   dispose(){
-   observer.disconnect();renderer.setAnimationLoop(null);cast?.dispose();
+   observer.disconnect();renderer.setAnimationLoop(null);cast?.dispose();crowd?.dispose();
    for(const material of materials.values())material.dispose();
    for(const geometry of [boxGeo,sphereGeo,cylGeo])geometry.dispose();
    renderer.dispose();renderer.domElement.remove();

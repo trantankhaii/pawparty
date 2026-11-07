@@ -15,6 +15,7 @@ const rules={
 const cardName=c=>['2','3','4','5','6','7','8','9','10','J','Q','K','A'][Math.floor(c/4)]+['♠','♣','♦','♥'][c%4];
 const cards=list=>(list||[]).map(cardName).join('  ');
 let room=null, busy=false, timer, generation=0, stage=null;
+let diceKey='',diceReadyAt=0,diceShowAt=0,diceEffect='',diceTimer;
 function notice(message){$('extraNotice').textContent=message}
 function action(label,handler,disabled=false){
  const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=handler;return b;
@@ -34,9 +35,45 @@ function cardRow(container,label,list,hidden=false){
  if(hidden){const back=document.createElement('span');back.className='extra-card-back';back.textContent='◆';row.append(back)}
  container.append(row);
 }
+function diceTiming(){
+ const key=room.id+'-'+room.round+'-'+room.phase;
+ if(key!==diceKey){
+  diceKey=key;
+  diceReadyAt=Date.now()+(room.shakeRemaining||0);
+  diceShowAt=Date.now()+780;
+  clearTimeout(diceTimer);
+  if(room.phase==='shake'||room.phase==='result'){
+   const delay=room.phase==='shake'?(room.shakeRemaining||0):780;
+   diceTimer=setTimeout(render,delay+35);
+  }
+ }
+}
+function diceFeedback(won){
+ if(diceEffect===diceKey)return;
+ diceEffect=diceKey;
+ window.PawAudio?.sfx(won?'dice-win':'dice-loss');
+ const effect=document.createElement('div');
+ effect.className=won?'dice-celebration':'dice-disappoint';
+ effect.setAttribute('aria-hidden','true');
+ if(won){
+  for(let i=0;i<42;i++){
+   const bit=document.createElement('i');
+   const side=i%2?-1:1;
+   bit.style.setProperty('--launch',side>0?'8%':'92%');
+   bit.style.setProperty('--dx',side*(100+(i*73)%260)+'px');
+   bit.style.setProperty('--spin',(i*137)%720+'deg');
+   bit.style.setProperty('--hue',(i*47)%360);
+   bit.style.animationDelay=(i%6)*20+'ms';
+   effect.append(bit);
+  }
+ }else effect.textContent='☁';
+ panel.append(effect);
+ setTimeout(()=>effect.remove(),1600);
+}
 function render(){
  if(!room)return;
  stage?.sync(room);
+ if(room.mode==='dice')diceTiming();
  $('extraTitle').textContent=(room.name||names[room.mode])+' · '+names[room.mode];
  $('extraRules').textContent=rules[room.mode];
  $('extraCode').textContent='ONLINE · '+room.bet+' xu · '+room.players.filter(p=>!p.bot).length+'/5 · '+room.id;
@@ -50,11 +87,15 @@ function render(){
  content.replaceChildren();buttons.replaceChildren();
  const send=(route,extra)=>()=>command(route,extra);
  if(room.phase==='open'){
-  line(content,'Chọn cửa trước khi chủ bàn bắt đầu.');
+  line(content,room.mode==='dice'&&room.pick!==undefined?'Đã khóa cửa '+room.choices[room.pick]+'.':'Chọn cửa trước khi chủ bàn bắt đầu.');
   room.choices.forEach((label,pick)=>buttons.append(action(
     (room.pick===pick?'✓ ':'')+label+(room.racePays?' · '+room.racePays[pick]+'×':''),
-    send('bet',{pick}))));
-  if(room.host)buttons.append(action('Chốt cược và bắt đầu',send('start'),!room.hasBets));
+    send('bet',{pick}),room.mode==='dice'&&room.pick!==undefined)));
+  if(room.host)buttons.append(action(room.mode==='dice'?'Chốt bàn và lắc':'Chốt cược và bắt đầu',send('start'),!room.hasBets));
+ }else if(room.phase==='shake'){
+  const waiting=Date.now()<diceReadyAt;
+  line(content,waiting?'Nhà cái đang gom và lắc xúc xắc…':'Đã lắc xong. Chờ người chơi mở bầu.');
+  if(room.pick!==undefined)buttons.append(action('Mở bầu xúc xắc',send('reveal'),waiting));
  }else if(room.phase==='play'){
   if(room.cards)cardRow(content,'Bài của bạn',room.cards);
   else line(content,'Bạn sẽ có thể đặt cược ở ván sau.');
@@ -73,7 +114,15 @@ function render(){
   }
  }else{
   const r=room.result;
-  if(r.dice)line(content,r.dice.map(n=>'⚀⚁⚂⚃⚄⚅'[n-1]).join('  ')+' · '+(room.choices[r.winner]||'Bộ ba'));
+  if(r.dice){
+   if(Date.now()<diceShowAt){line(content,'Nhà cái đang mở bầu…');return}
+   line(content,r.dice.map(n=>'⚀⚁⚂⚃⚄⚅'[n-1]).join('  ')+' · '+(room.choices[r.winner]||'Bộ ba'));
+   if(room.pick!==undefined){
+    const won=room.payout>0;
+    line(content,won?'Bạn thắng +'+(room.payout-room.bet)+' xu':'Bạn thua −'+room.bet+' xu').className=won?'dice-winner':'dice-loser';
+    diceFeedback(won);
+   }
+  }
   if(room.mode==='race')line(content,'Về nhất: '+room.choices[r.winner]+' · Thứ tự: '+r.order.map(i=>i+1).join(' → '));
   if(room.mode==='baccarat'){
    cardRow(content,'Player',r.player);cardRow(content,'Banker',r.banker);
@@ -87,7 +136,7 @@ function render(){
    cardRow(content,'Bài chung',room.board);
    line(content,r.winners.join(', ')+' thắng pot '+r.pot+' xu');
   }
-  if(room.payout!==undefined)line(content,'Máy chủ đã trả '+room.payout+' xu (gồm phần hoàn cược nếu có).');
+  if(room.payout!==undefined&&!r.dice)line(content,'Máy chủ đã trả '+room.payout+' xu (gồm phần hoàn cược nếu có).');
   if(room.host)buttons.append(action('Mở cược ván mới',send('next')));
  }
 }
@@ -115,7 +164,7 @@ async function command(route,extra={}){
   await window.PawOnlineAuth.ensure();
   const v=await window.PawOnlineAuth.request('tables/'+route,{id:room?.id,round:room?.round,revision:room?.revision,...extra});
   notice('');
-  if(v.left){try{sessionStorage.removeItem('paw-extra-table')}catch{}room=null;generation++;clearTimeout(timer);window.PawTableStage?.close();stage=null;panel.hidden=true;$('lobby').hidden=false;return}
+  if(v.left){try{sessionStorage.removeItem('paw-extra-table')}catch{}room=null;generation++;clearTimeout(timer);clearTimeout(diceTimer);window.PawTableStage?.close();stage=null;panel.hidden=true;$('lobby').hidden=false;return}
   room=v;render();
  }catch(e){notice(e.message)}
  finally{busy=false}

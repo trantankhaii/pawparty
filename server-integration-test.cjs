@@ -171,10 +171,18 @@ async function main(){
     const post=(route,body={},seat=0)=>success('POST','/api/tables/'+route,{id:table.id,round:table.round,...body},auth[seat]);
     const before=await success('GET','/api/me',null,auth[0]);
     await post('bet',{pick:0});
-    await post('bet',{pick:0});
+    if(mode!=='dice')await post('bet',{pick:0});
     const reserved=mode==='poker'?50:10;
     assert.equal((await success('GET','/api/me',null,auth[0])).coins,before.coins-reserved);
-    let state=await post('start');
+    let state=mode==='dice'?await post('state'):await post('start');
+    if(mode==='dice'){
+      assert.equal(state.phase,'shake');assert.equal(state.result,undefined);
+      assert.equal((await call('POST','/api/tables/bet',{id:table.id,round:table.round,pick:1},auth[0])).status,400);
+      assert.equal((await call('POST','/api/tables/reveal',{id:table.id,round:table.round},auth[0])).status,400);
+      maps.extraTables.get(table.id).shakeEndsAt=Date.now()-1;
+      state=await post('reveal');
+      assert.deepEqual((await post('reveal')).result,state.result);
+    }
     if(mode==='blackjack'&&state.phase==='play'){
       assert.equal(state.dealer.length,1);
       state=await post('act',{revision:state.revision,action:'stand'});

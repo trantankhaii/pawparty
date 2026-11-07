@@ -551,3 +551,15 @@ body:has(#extraGame:not([hidden]))>header{display:none}
  #extraActions button{min-height:32px;padding:4px 9px}
  .extra-cards .playing-card,.extra-card-back{height:43px!important;width:34px!important;min-width:34px!important}
 }
+
+#extraGame .dice-winner{color:#ffe28a;font-weight:800;text-shadow:0 0 12px #ffa74c}
+#extraGame .dice-loser{color:#b1c8f5;font-weight:700}
+.dice-celebration,.dice-disappoint{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.dice-celebration::before,.dice-celebration::after{content:'✦';position:absolute;bottom:19%;left:7%;color:#ffd98c;font-size:30px;animation:dice-pop .38s ease-out both}
+.dice-celebration::after{left:auto;right:7%}
+.dice-celebration i{position:absolute;left:var(--launch);bottom:22%;width:8px;height:13px;background:hsl(var(--hue) 90% 65%);animation:dice-confetti 1.2s cubic-bezier(.16,.7,.3,1) both}
+.dice-disappoint{display:grid;place-items:center;background:#40557d55;font-size:clamp(30px,8vw,75px);color:#cad7f0;animation:dice-sad 1.5s ease-out both}
+@keyframes dice-confetti{0%{transform:translate(0,0) rotate(0);opacity:1}48%{transform:translate(var(--dx),-47vh) rotate(var(--spin));opacity:1}100%{transform:translate(var(--dx),-8vh) rotate(calc(var(--spin) + 140deg));opacity:0}}
+@keyframes dice-pop{from{transform:scale(.5);opacity:1}to{transform:scale(2);opacity:0}}
+@keyframes dice-sad{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.dice-celebration i{display:none}.dice-celebration::before,.dice-celebration::after,.dice-disappoint{animation-duration:.25s}}

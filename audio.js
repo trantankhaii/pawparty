@@ -30,6 +30,8 @@ function sfx(type='tap'){
  else if(type==='pass')chord([230,180],.16,'sine');
  else if(type==='cut')chord([180,270,540,810],.20,'sawtooth');
  else if(type==='special')chord([390,520,660,880],.17);
+ else if(type==='dice-win'){note(120,.11,.16,'sawtooth');chord([523,659,784,1047],.25);}
+ else if(type==='dice-loss')chord([330,262,196],.25,'sine');
  else if(type==='win')chord([440,550,660,880,990],.26);
  else if(type==='shuffle')chord([180,230,280,330],.05);
  else if(type==='interact')chord([680,900],.13);
