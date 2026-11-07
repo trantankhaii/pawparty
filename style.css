@@ -518,3 +518,5 @@ header{position:relative;z-index:20}
 
 /* Keep opponent controls available when WebGL is unavailable. */
 #game.hand-3d #players{display:none}
+
+#game.hand-3d .targetPicker{display:none}
