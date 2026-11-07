@@ -2,7 +2,7 @@
 'use strict';
 // Fully articulated low-poly anthropomorphic animals. No external GLB required.
 window.PawCharacters=(()=>{
-function create(T,scene,{low=false}={}){
+function create(T,scene,{low=false,positions=null,floorY=-1.02}={}){
  const materials=[];
  const mat=(hex,metal=0)=>{const m=new T.MeshStandardMaterial({color:hex,roughness:metal?.4:.76,metalness:metal});materials.push(m);return m};
  const geo={sphere:new T.SphereGeometry(1,low?12:18,low?10:14),box:new T.BoxGeometry(1,1,1),cone:new T.ConeGeometry(1,1,low?12:18),cyl:new T.CylinderGeometry(1,1,1,16)};
@@ -10,7 +10,7 @@ function create(T,scene,{low=false}={}){
   const m=new T.Mesh(geo[geometry],material);m.position.set(x,y,z);m.scale.set(a,b,c);parent.add(m);return m;
  }
  function one(spec,rel){
-  const root=new T.Group();root.position.set(spec.x,-1.02,spec.z);root.lookAt(0,-1.02,-.2);root.userData.seatRel=rel;scene.add(root);
+  const root=new T.Group();root.position.set(spec.x,floorY,spec.z);root.lookAt(0,floorY,-.2);root.userData.seatRel=rel;scene.add(root);
   const fur=mat(spec.fur),muzzle=mat(spec.muzzle),eyes=mat(0x1c2927),white=mat(0xffffff);
   const sleeveMaterial=mat(0x527bc8),pantsMaterial=mat(0x354258),shirt=mat(0x527bc8),shoe=mat(0x252f34),chairMat=mat(0x764c33);
   const chair=new T.Group();chair.name='seat furniture';root.add(chair);
@@ -87,13 +87,13 @@ function create(T,scene,{low=false}={}){
   };
   return avatar;
  }
- const positions=[
+ const defaults=[
   {x:0,z:4.85,species:'cat',fur:0xe3ad78,muzzle:0xecc6a2},
   {x:-4.65,z:-.8,species:'dog',fur:0xc3a48c,muzzle:0xe5c4a0},
   {x:0,z:-4.25,species:'pig',fur:0xe9a4b0,muzzle:0xf1bfbe},
   {x:4.65,z:-.8,species:'rabbit',fur:0xc7bdad,muzzle:0xe4d9cd}
  ];
- const actors=positions.map((p,i)=>one(p,i));
+ const actors=(positions||defaults).map((p,i)=>one(p,i));
  function update(now){for(const a of actors)a.update(now)}
  function triggerPlay(rel,now){actors[rel]?.play(now)}
  function triggerReact(rel,now){actors[rel]?.react(now)}

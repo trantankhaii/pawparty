@@ -1,6 +1,6 @@
 
 'use strict';
-const {randomInt,randomBytes}=require('node:crypto');
+const {randomInt,randomBytes,scryptSync,timingSafeEqual}=require('node:crypto');
 const modes={
  dice:['Tài','Xỉu'], race:['Ngựa 1','Ngựa 2','Ngựa 3','Ngựa 4','Ngựa 5','Ngựa 6'],
  baccarat:['Player','Banker','Hòa'], blackjack:['Xì dách'], poker:['Texas Hold’em']
@@ -58,6 +58,10 @@ function pokerScore(cards){
  return best;
 }
 const fail=message=>{throw Error(message)};
+const digest=(password,salt)=>scryptSync(password,salt,32);
+function matchesPassword(room,password){
+ return !room.passwordHash||timingSafeEqual(Buffer.from(room.passwordHash,'hex'),digest(String(password||'').slice(0,64),room.salt));
+}
 function isMode(mode){return typeof mode==='string'&&Object.hasOwn(modes,mode)}
 function makeRoom(mode,bet){
  return {_id:randomBytes(6).toString('hex'),mode,bet,players:[],phase:'open',round:1,revision:0,createdAt:new Date()};
@@ -187,7 +191,7 @@ function view(room,id){
  const own=room.players.find(p=>p.id===id);
  if(!own)fail('Bạn chưa vào bàn.');
  const result=room.phase==='result';
- return {id:room._id,mode:room.mode,bet:room.bet,choices:modes[room.mode],racePays:room.mode==='race'?racePays:undefined,
+ return {id:room._id,name:room.name,mode:room.mode,bet:room.bet,choices:modes[room.mode],racePays:room.mode==='race'?racePays:undefined,
   revision:room.revision,round:room.round,phase:room.phase,deadline:room.deadline,host:room.players[0]===own,
   hasBets:bettors(room).length>0,pick:own.pick,payout:result?own.payout:undefined,done:own.done,
   cards:own.cards,board:room.board,dealer:room.dealer?(result?room.dealer:[room.dealer[0]]):undefined,
@@ -207,7 +211,17 @@ function createService({rooms,users,transaction}){
   let room=await rooms.findOne({_id:String(body.id||'')},{session});
   if(route==='create'){
    if(!isMode(body.mode)||!Number.isInteger(body.bet)||body.bet<10||body.bet>3000)fail('Chọn chế độ và mức cược 10–3000 xu.');
-   room=makeRoom(body.mode,body.bet);room.players.push({id,name:user.name});
+   room=makeRoom(body.mode,body.bet);
+   room.name=String(body.name||'').trim().slice(0,35)||modes[body.mode][0];
+   room.visibility=body.visibility==='public'?'public':'unlisted';
+   const password=String(body.password||'');
+   if(password.length>64)fail('Mật khẩu quá dài.');
+   if(password){
+    room.salt=randomBytes(16).toString('hex');
+    room.passwordHash=digest(password,room.salt).toString('hex');
+   }
+   room.locked=!!password;
+   room.players.push({id,name:user.name});
    await rooms.insertOne(room,{session});return view(room,id);
   }
   if(!room)fail('Không tìm thấy bàn.');
@@ -216,6 +230,7 @@ function createService({rooms,users,transaction}){
   if(changed)await credit(room,session);
   if(route==='join'){
    if(!p){
+    if(!matchesPassword(room,body.password))fail('Sai mật khẩu');
     if(room.players.length>=5)fail('Bàn đã đủ 5 người.');
     p={id,name:user.name};room.players.push(p);changed=true;
    }
@@ -248,7 +263,7 @@ function createService({rooms,users,transaction}){
     }else{
      if(room.phase!=='result')fail('Ván chưa kết thúc.');
      const next=makeRoom(room.mode,room.bet);
-     room={...next,_id:room._id,createdAt:room.createdAt,round:room.round+1,revision:room.revision,
+     room={...next,_id:room._id,createdAt:room.createdAt,name:room.name,visibility:room.visibility,locked:room.locked,salt:room.salt,passwordHash:room.passwordHash,round:room.round+1,revision:room.revision,
       players:room.players.map(({id,name})=>({id,name}))};
     }
     changed=true;
@@ -261,5 +276,5 @@ function createService({rooms,users,transaction}){
   return view(room,id);
  });
 }
-module.exports={createService,blackjack,baccarat,pokerScore};
+module.exports={createService,isMode,blackjack,baccarat,pokerScore};
 

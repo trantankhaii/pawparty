@@ -196,6 +196,13 @@ async function main(){
   for(let i=4;i<6;i++)guests.push((await success('POST','/api/register',{name:'Extra guest '+i})).token);
   for(let i=1;i<5;i++)assert.equal((await success('POST','/api/tables/join',{id:multi.id},guests[i])).players.length,i+1);
   assert.equal((await call('POST','/api/tables/join',{id:multi.id},guests[5])).status,400);
+  const privateRace=await success('POST','/api/tables/create',{mode:'race',bet:100,name:'Đường đua riêng',visibility:'unlisted',password:'race-test'},auth[0]);
+  assert.equal((await call('POST','/api/tables/join',{id:privateRace.id,password:'wrong'},auth[1])).status,400);
+  assert.equal((await success('POST','/api/tables/join',{id:privateRace.id,password:'race-test'},auth[1])).players.length,2);
+  const publicRace=await success('POST','/api/tables/create',{mode:'race',bet:100,name:'Đường đua công khai',visibility:'public'},auth[0]);
+  const raceDirectory=await success('GET','/api/rooms?mode=race');
+  assert.deepEqual(raceDirectory.rooms.map(r=>r.id),[publicRace.id]);
+  assert.equal((await success('GET','/api/room-info?id='+privateRace.id)).locked,true);
   console.log('PASS: five online modes, 1–5 players, private cards and single coin settlement');
   // Fresh handler in Facebook-only mode: anonymous registration and every protected API must be rejected.
   process.env.AUTH_MODE='facebook';

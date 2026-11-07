@@ -1,5 +1,5 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');const {MongoClient}=require('mongodb');const G=require('./game.cjs');const {createShopService}=require('./shop-service.cjs');const {createFacebookAuth}=require('./facebook-auth.cjs');
-const {createService:createExtraTables}=require('./tables.cjs');
+const {createService:createExtraTables,isMode:isExtraMode}=require('./tables.cjs');
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const secret=(value,salt)=>crypto.scryptSync(value,salt,32).toString('hex');
 const error=m=>{throw new Error(m)};
@@ -44,9 +44,10 @@ async function beginRound(room,session){
 async function advance(id,uid){await transaction(async session=>{const room=await rooms.findOne({_id:id},{session});if(!room||!room.players.some(p=>p.id===uid)||room.status!=='playing'||room.deadline>Date.now())return;const g=room.game;G.play(g,g.turn,g.top?null:G.R.choices(g.hands[g.turn],null,g.first)[0].cards);room.deadline=Date.now()+35000;room.revision++;await settle(room,session);await rooms.replaceOne({_id:room._id},room,{session});});}
 await db.collection('registrationLimits').createIndex({expires:1},{expireAfterSeconds:0});
 const fb=createFacebookAuth(db,users);await fb.init();const fbRequired=process.env.AUTH_MODE==='facebook';
-const extraTables=createExtraTables({rooms:db.collection('extraTables'),users,transaction});
+const extraRooms=db.collection('extraTables');
+const extraTables=createExtraTables({rooms:extraRooms,users,transaction});
 const shop=createShopService(db);shop.setClient(client);await db.collection('shopTransactions').createIndex({userId:1,createdAt:-1});
-return async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};try{const url=new URL(req.url,'http://local');if(!url.pathname.startsWith('/api/')){const allowed=new Set(['index.html','privacy.html','app.js','scene.js','rules.js','style.css','mobile.css','online.js','ui.js','audio.js','room-list.js','saloon-npcs.js','saloon-scene.js','effects.js','shop.js','god-cards.js','costumes.js','characters.js','artwork.js','skill-fx.js','facebook-ui.js','tables-ui.js']);const file=url.pathname==='/'?'index.html':url.pathname.slice(1);if(!allowed.has(file)){res.writeHead(404);return res.end()}const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};res.writeHead(200,{'Content-Type':types[path.extname(file)]+'; charset=utf-8'});return fs.createReadStream(path.join(__dirname,file)).pipe(res)}
+return async(req,res)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store');const send=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))};try{const url=new URL(req.url,'http://local');if(!url.pathname.startsWith('/api/')){const allowed=new Set(['index.html','privacy.html','app.js','scene.js','rules.js','style.css','mobile.css','online.js','ui.js','audio.js','room-list.js','saloon-npcs.js','saloon-scene.js','effects.js','shop.js','god-cards.js','costumes.js','characters.js','artwork.js','skill-fx.js','facebook-ui.js','tables-ui.js','tables-scene.js']);const file=url.pathname==='/'?'index.html':url.pathname.slice(1);if(!allowed.has(file)){res.writeHead(404);return res.end()}const types={'.html':'text/html','.js':'text/javascript','.css':'text/css'};res.writeHead(200,{'Content-Type':types[path.extname(file)]+'; charset=utf-8'});return fs.createReadStream(path.join(__dirname,file)).pipe(res)}
 let body={};if(req.method==='POST'){if(req.body!==undefined){body=typeof req.body==='string'?JSON.parse(req.body):req.body;if(JSON.stringify(body).length>12000)error('Yêu cầu quá lớn')}else{let data='';for await(const chunk of req){data+=chunk;if(data.length>12000)error('Yêu cầu quá lớn')}body=JSON.parse(data||'{}')}if(!body||Array.isArray(body)||typeof body!=='object')error('Yêu cầu không hợp lệ');if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)error('Origin không hợp lệ')}
 if(await fb.handle(req,res,url))return;
 if(req.method==='GET'&&url.pathname==='/api/health')return send(200,{ok:true,database:'ready',authMode:fbRequired?'facebook':'guest'});
@@ -59,18 +60,29 @@ if(req.method==='GET'&&url.pathname==='/api/rooms'){
   if(url.searchParams.has('betMin')&&Number.isFinite(min)&&min>=0)filter.bet={...filter.bet,$gte:min};
   if(url.searchParams.has('betMax')&&Number.isFinite(max)&&max>=0)filter.bet={...filter.bet,$lte:max};
   if(url.searchParams.get('unlockedOnly')==='true')filter.locked=false;
-  if(['classic','skill'].includes(url.searchParams.get('mode')))filter.mode=url.searchParams.get('mode');
-  const result=await rooms.find(filter,{projection:{_id:1,name:1,bet:1,locked:1,players:1,status:1,createdAt:1}})
-    .sort({createdAt:-1,_id:-1}).skip((page-1)*limit).limit(limit).toArray();
-  return send(200,{page,limit,rooms:result.map(r=>({id:r._id,name:r.name,bet:r.bet,locked:!!r.locked,status:r.status,
-  playerCount:r.players?.length||0,maxPlayers:4,mode:r.mode||'legacy',createdAt:r.createdAt||null})),hasMore:result.length===limit});
+  const mode=url.searchParams.get('mode');
+  if(['classic','skill'].includes(mode))filter.mode=mode;
+  const extraFilter={visibility:'public',phase:'open','players.0':{$exists:true},'players.4':{$exists:false}};
+  if(filter.bet)extraFilter.bet=filter.bet;
+  if(filter.locked===false)extraFilter.locked=false;
+  if(isExtraMode(mode))extraFilter.mode=mode;
+  const query=(collection,criteria)=>collection.find(criteria).sort({createdAt:-1}).limit(page*limit+1).toArray();
+  const [oldRows,newRows]=await Promise.all([
+   isExtraMode(mode)?[]:query(rooms,filter),
+   mode&&!isExtraMode(mode)?[]:query(extraRooms,extraFilter)
+  ]);
+  const result=[...oldRows,...newRows].sort((a,b)=>b.createdAt-a.createdAt||b._id.localeCompare(a._id));
+  return send(200,{page,limit,rooms:result.slice((page-1)*limit,page*limit).map(r=>({
+   id:r._id,name:r.name,bet:r.bet,locked:!!r.locked,status:r.status||r.phase,
+   playerCount:r.players.length,maxPlayers:isExtraMode(r.mode)?5:4,mode:r.mode||'legacy',createdAt:r.createdAt
+  })),hasMore:result.length>page*limit});
 }
 if(req.method==='GET'&&url.pathname==='/api/room-info'){
   const id=String(url.searchParams.get('id')||'').trim();
   if(!/^[0-9a-f]{12}$/.test(id))return send(400,{error:'Mã phòng không hợp lệ'});
-  const r=await rooms.findOne({_id:id},{projection:{_id:1,name:1,bet:1,locked:1,players:1,status:1,visibility:1}});
+  const r=await rooms.findOne({_id:id})||await extraRooms.findOne({_id:id});
   if(!r)return send(404,{error:'Không tìm thấy phòng'});
-  return send(200,{id:r._id,name:r.name,bet:r.bet,locked:!!r.locked,status:r.status,mode:r.mode||'legacy',playerCount:r.players?.length||0,maxPlayers:4});
+  return send(200,{id:r._id,name:r.name,bet:r.bet,locked:!!r.locked,status:r.status||r.phase,mode:r.mode||'legacy',playerCount:r.players?.length||0,maxPlayers:isExtraMode(r.mode)?5:4});
 }
 if(req.method==='POST'&&url.pathname==='/api/register'){if(fbRequired)return send(403,{error:'Paw Party yêu cầu đăng nhập Facebook',code:'FACEBOOK_REQUIRED'});const now=Date.now(),ip=String(process.env.VERCEL?req.headers['x-vercel-forwarded-for']||req.socket.remoteAddress:req.socket.remoteAddress);const key=hash(ip+':'+Math.floor(now/60000));const limit=await db.collection('registrationLimits').findOneAndUpdate({_id:key},{$inc:{count:1},$setOnInsert:{expires:new Date(now+120000)}},{upsert:true,returnDocument:'after'});if(limit.count>8)return send(429,{error:'Thử đăng ký lại sau một phút'});const name=String(body.name||'').trim().slice(0,24);if(!name)error('Nhập tên');const token=crypto.randomBytes(32).toString('hex'),id=crypto.randomUUID();await users.insertOne({_id:id,name,tokenHash:hash(token),coins:10000,active:null});return send(200,{token,name,coins:10000})}
 let user;

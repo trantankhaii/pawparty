@@ -20,10 +20,10 @@ function make(tag,className,text){
 }
 function renderRoom(room){
   const article=make('article','room-row');
-  const status=make('div','room-status',(room.mode==='skill'?'✨ Thần Bài':'♣ Tiến lên')+' · '+(room.locked?'🔒 Mật khẩu':'🟢 Công khai'));
+  const status=make('div','room-status',(window.PawExtraTables?.label(room.mode)||(room.mode==='skill'?'✨ Thần Bài':'♣ Tiến lên'))+' · '+(room.locked?'🔒 Mật khẩu':'🟢 Công khai'));
   const title=make('strong','room-row-title',room.name||'Bàn không tên');
   const meta=make('div','room-row-meta');
-  meta.append(make('span','',room.playerCount+'/4 người'),make('span','',room.bet.toLocaleString('vi-VN')+' xu'));
+  meta.append(make('span','',room.playerCount+'/'+(room.maxPlayers||4)+' người'),make('span','',room.bet.toLocaleString('vi-VN')+' xu'));
   const left=make('div','room-row-info');left.append(status,title,meta);
   const enter=make('button','room-enter','Vào bàn →');enter.type='button';
   enter.addEventListener('click',()=>selectRoom(room.id,room.locked));
@@ -60,7 +60,7 @@ async function previewRoom(id){
     const data=await r.json();
     if(!r.ok)throw Error(data.error||'Không tìm thấy phòng');
     if($('onlineCode').value.trim()!==id)return;
-    el.textContent=data.name+' · '+data.playerCount+'/4 người · '+Number(data.bet).toLocaleString('vi-VN')+' xu'+(data.locked?' · 🔒 Có mật khẩu':'');
+    el.textContent=data.name+' · '+data.playerCount+'/'+(data.maxPlayers||4)+' người · '+Number(data.bet).toLocaleString('vi-VN')+' xu'+(data.locked?' · 🔒 Có mật khẩu':'');
     if(data.locked)$('onlineJoinPassword').focus();
   }catch(e){el.textContent=e.message}
 }

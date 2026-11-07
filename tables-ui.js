@@ -2,7 +2,7 @@
 'use strict';
 (() => {
 const $=id=>document.getElementById(id);
-const panel=$('extraTables');
+const panel=$('extraGame');
 if(!panel)return;
 const names={dice:'Tài Xỉu',race:'Đua ngựa',poker:'Poker Texas Hold’em',blackjack:'Xì dách',baccarat:'Baccarat'};
 const rules={
@@ -14,7 +14,7 @@ const rules={
 };
 const cardName=c=>['2','3','4','5','6','7','8','9','10','J','Q','K','A'][Math.floor(c/4)]+['♠','♣','♦','♥'][c%4];
 const cards=list=>(list||[]).map(cardName).join('  ');
-let room=null, busy=false, timer, generation=0, animatedRound='';
+let room=null, busy=false, timer, generation=0, stage=null;
 function notice(message){$('extraNotice').textContent=message}
 function action(label,handler,disabled=false){
  const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=handler;return b;
@@ -22,12 +22,24 @@ function action(label,handler,disabled=false){
 function line(container,message){
  const p=document.createElement('p');p.textContent=message;container.append(p);return p;
 }
+function cardRow(container,label,list,hidden=false){
+ const row=document.createElement('div');row.className='extra-cards';
+ const title=document.createElement('b');title.textContent=label;row.append(title);
+ for(const id of list||[]){
+  const card=window.PawUI?.card?.((id+48)%52)||document.createElement('span');
+  if(card.tagName==='BUTTON'){card.disabled=true;card.tabIndex=-1;}
+  if(!card.textContent)card.textContent=cardName(id);
+  row.append(card);
+ }
+ if(hidden){const back=document.createElement('span');back.className='extra-card-back';back.textContent='◆';row.append(back)}
+ container.append(row);
+}
 function render(){
- $('extraSetup').hidden=!!room;$('extraBoard').hidden=!room;
  if(!room)return;
- $('extraTitle').textContent=names[room.mode]+' · '+room.bet+' xu';
+ stage?.sync(room);
+ $('extraTitle').textContent=(room.name||names[room.mode])+' · '+names[room.mode];
  $('extraRules').textContent=rules[room.mode];
- $('extraCode').textContent=room.id;
+ $('extraCode').textContent='ONLINE · '+room.bet+' xu · '+room.players.filter(p=>!p.bot).length+'/5 · '+room.id;
  const players=$('extraPlayers');
  players.replaceChildren();
  for(const p of room.players){
@@ -44,14 +56,14 @@ function render(){
     send('bet',{pick}))));
   if(room.host)buttons.append(action('Chốt cược và bắt đầu',send('start'),!room.hasBets));
  }else if(room.phase==='play'){
-  if(room.cards)line(content,'Bài của bạn  '+cards(room.cards));
+  if(room.cards)cardRow(content,'Bài của bạn',room.cards);
   else line(content,'Bạn sẽ có thể đặt cược ở ván sau.');
   if(room.mode==='blackjack'){
-   line(content,'Nhà cái  '+cards(room.dealer)+'  ▧');
+   cardRow(content,'Nhà cái',room.dealer,true);
    if(room.cards&&!room.done)buttons.append(action('Rút',send('act',{action:'hit'})),action('Dừng',send('act',{action:'stand'})));
    if(room.done)line(content,'Đang đợi những người chơi còn lại.');
   }else{
-   line(content,'Bài chung  '+(cards(room.board)||'Chưa lật'));
+   cardRow(content,'Bài chung',room.board);
    line(content,'Đến lượt '+room.turnName+(room.due?' · Cần theo '+room.due+' xu':''));
    if(room.yourTurn){
     buttons.append(action(room.due?'Theo cược':'Xem',send('act',{action:room.due?'call':'check'})));
@@ -62,29 +74,40 @@ function render(){
  }else{
   const r=room.result;
   if(r.dice)line(content,r.dice.map(n=>'⚀⚁⚂⚃⚄⚅'[n-1]).join('  ')+' · '+(room.choices[r.winner]||'Bộ ba'));
-  if(room.mode==='race'){
-   const animate=animatedRound!==room.id+room.round;
-   animatedRound=room.id+room.round;
-   r.order.forEach((horse,place)=>{
-    const track=line(content,'🐎 '+room.choices[horse]+(place===0?' · Về nhất':''));
-    if(animate&&track.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-     track.animate([{transform:'translateX(0)'},{transform:'translateX('+Math.max(12,62-place*8)+'%)'},{transform:'translateX(0)'}],{duration:1350+place*120});
-    }
-   });
+  if(room.mode==='race')line(content,'Về nhất: '+room.choices[r.winner]+' · Thứ tự: '+r.order.map(i=>i+1).join(' → '));
+  if(room.mode==='baccarat'){
+   cardRow(content,'Player',r.player);cardRow(content,'Banker',r.banker);
+   line(content,'Kết quả: '+room.choices[r.winner]);
   }
-  if(room.mode==='baccarat')line(content,'Player '+cards(r.player)+' · Banker '+cards(r.banker)+' · '+room.choices[r.winner]);
   if(room.mode==='blackjack'){
-   line(content,'Nhà cái  '+cards(r.dealer));
-   if(room.cards)line(content,'Bài của bạn  '+cards(room.cards));
+   cardRow(content,'Nhà cái',r.dealer);
+   if(room.cards)cardRow(content,'Bài của bạn',room.cards);
   }
   if(room.mode==='poker'){
-   line(content,'Bài chung  '+cards(room.board));
+   cardRow(content,'Bài chung',room.board);
    line(content,r.winners.join(', ')+' thắng pot '+r.pot+' xu');
   }
   if(room.payout!==undefined)line(content,'Máy chủ đã trả '+room.payout+' xu (gồm phần hoàn cược nếu có).');
   if(room.host)buttons.append(action('Mở cược ván mới',send('next')));
  }
 }
+function showRoom(v){
+ room=v;
+ try{sessionStorage.setItem('paw-extra-table',v.id)}catch{}
+ window.PawRooms?.close();$('onlineDialog').close();
+ $('lobby').hidden=true;panel.hidden=false;panel.dataset.mode=v.mode;
+ render();
+ const epoch=++generation;
+ window.PawTableStage?.open($('extraScene'),v.mode).then(scene=>{
+  if(epoch!==generation||!room)return;
+  stage=scene;stage?.sync(room);
+ }).catch(()=>{});
+ poll(epoch);
+}
+window.PawExtraTables={
+ supports:mode=>Object.hasOwn(names,mode),label:mode=>Object.hasOwn(names,mode)?names[mode]:'',
+ async enter(route,options){showRoom(await window.PawOnlineAuth.request('tables/'+route,options))}
+};
 async function command(route,extra={}){
  if(busy)return;
  busy=true;
@@ -92,10 +115,8 @@ async function command(route,extra={}){
   await window.PawOnlineAuth.ensure();
   const v=await window.PawOnlineAuth.request('tables/'+route,{id:room?.id,round:room?.round,revision:room?.revision,...extra});
   notice('');
-  if(v.left){try{sessionStorage.removeItem('paw-extra-table')}catch{}room=null;generation++;clearTimeout(timer);panel.close();render();return}
-  const entered=!room;
-  room=v;try{sessionStorage.setItem('paw-extra-table',v.id)}catch{}render();
-  if(entered)poll(++generation);
+  if(v.left){try{sessionStorage.removeItem('paw-extra-table')}catch{}room=null;generation++;clearTimeout(timer);window.PawTableStage?.close();stage=null;panel.hidden=true;$('lobby').hidden=false;return}
+  room=v;render();
  }catch(e){notice(e.message)}
  finally{busy=false}
 }
@@ -110,22 +131,27 @@ async function poll(epoch){
  }catch(e){notice(e.message)}
  if(epoch===generation&&room)timer=setTimeout(()=>poll(epoch),1600);
 }
-$('openExtraTables').onclick=()=>{if(!panel.open)panel.showModal();render()};
-$('extraCreate').onclick=()=>command('create',{mode:$('extraMode').value,bet:Number($('extraBet').value)});
-$('extraJoin').onclick=()=>command('join',{id:$('extraJoinCode').value.trim()});
-$('extraLeave').onclick=()=>room?command('leave'):panel.close();
+$('extraLeave').onclick=()=>command('leave');
+$('extraFullscreen').onclick=async()=>{
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+  else notice('Trình duyệt này chưa hỗ trợ toàn màn hình.');
+ }catch{notice('Không thể bật toàn màn hình.')}
+};
 $('extraShare').onclick=async()=>{
  if(!room)return;
  const url=new URL(location.origin);url.searchParams.set('extraTable',room.id);
  try{await navigator.clipboard.writeText(url.href);notice('Đã sao chép link mời.')}
  catch{notice(url.href)}
 };
-panel.addEventListener('cancel',e=>{if(room)e.preventDefault()});
+
 let previous;try{previous=sessionStorage.getItem('paw-extra-table')}catch{}
 const invite=new URLSearchParams(location.search).get('extraTable')||previous;
 if(invite&&/^[a-f0-9]{12}$/.test(invite)){
- $('extraJoinCode').value=invite;
- $('openExtraTables').click();
+ $('online').click();
+ $('onlineCode').value=invite;
+ window.PawRooms?.showPanel('join');
 }
 })();
 
