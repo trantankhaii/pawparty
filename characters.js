@@ -13,10 +13,11 @@ function create(T,scene,{low=false}={}){
   const root=new T.Group();root.position.set(spec.x,-1.02,spec.z);root.lookAt(0,-1.02,-.2);root.userData.seatRel=rel;scene.add(root);
   const fur=mat(spec.fur),muzzle=mat(spec.muzzle),eyes=mat(0x1c2927),white=mat(0xffffff);
   const sleeveMaterial=mat(0x527bc8),pantsMaterial=mat(0x354258),shirt=mat(0x527bc8),shoe=mat(0x252f34),chairMat=mat(0x764c33);
+  const chair=new T.Group();chair.name='seat furniture';root.add(chair);
   // Individual chair: 4 legs, seat and raised back.
-  shape(root,'box',chairMat,0,.52,-.28,1.22,.14,.98);
-  shape(root,'box',chairMat,0,1.08,-.78,1.16,1.18,.14);
-  for(const x of [-.48,.48])for(const z of [-.62,.04])shape(root,'cyl',chairMat,x,.25,z,.075,.28,.075);
+  shape(chair,'box',chairMat,0,.52,-.28,1.22,.14,.98);
+  shape(chair,'box',chairMat,0,1.08,-.78,1.16,1.18,.14);
+  for(const x of [-.48,.48])for(const z of [-.62,.04])shape(chair,'cyl',chairMat,x,.25,z,.075,.28,.075);
   // Seated legs: complete thighs, calves and feet.
   for(const sign of [-1,1]){
     shape(root,'sphere',pantsMaterial,sign*.31,.59,.29,.23,.23,.46);
