@@ -14,7 +14,7 @@ const rules={
 };
 const cardName=c=>['2','3','4','5','6','7','8','9','10','J','Q','K','A'][Math.floor(c/4)]+['♠','♣','♦','♥'][c%4];
 const cards=list=>(list||[]).map(cardName).join('  ');
-let room=null, busy=false, timer, generation=0, stage=null;
+let room=null, busy=false, timer, generation=0, stage=null, inspected='';
 let diceKey='',diceReadyAt=0,diceShowAt=0,diceEffect='',diceTimer;
 function notice(message){$('extraNotice').textContent=message}
 function action(label,handler,disabled=false){
@@ -97,14 +97,16 @@ function render(){
   line(content,waiting?'Nhà cái đang gom và lắc xúc xắc…':'Đã lắc xong. Chờ người chơi mở bầu.');
   if(room.pick!==undefined)buttons.append(action('Mở bầu xúc xắc',send('reveal'),waiting));
  }else if(room.phase==='play'){
-  if(room.cards)cardRow(content,'Bài của bạn',room.cards);
+  if(room.cards&&!stage)cardRow(content,'Bài của bạn',room.cards);
+  else if(room.cards)line(content,inspected?'Đang xem '+inspected:'Chạm từng lá trên tay để xem.');
   else line(content,'Bạn sẽ có thể đặt cược ở ván sau.');
   if(room.mode==='blackjack'){
-   cardRow(content,'Nhà cái',room.dealer,true);
+   if(!stage)cardRow(content,'Nhà cái',room.dealer,true);
+   else if(room.cards&&!room.done)line(content,'Chạm cọc bài đỏ để rút, hoặc chạm thẻ bên phải để dừng.');
    if(room.cards&&!room.done)buttons.append(action('Rút',send('act',{action:'hit'})),action('Dừng',send('act',{action:'stand'})));
    if(room.done)line(content,'Đang đợi những người chơi còn lại.');
   }else{
-   cardRow(content,'Bài chung',room.board);
+   if(!stage)cardRow(content,'Bài chung',room.board);
    line(content,'Đến lượt '+room.turnName+(room.due?' · Cần theo '+room.due+' xu':''));
    if(room.yourTurn){
     buttons.append(action(room.due?'Theo cược':'Xem',send('act',{action:room.due?'call':'check'})));
@@ -125,12 +127,13 @@ function render(){
   }
   if(room.mode==='race')line(content,'Về nhất: '+room.choices[r.winner]+' · Thứ tự: '+r.order.map(i=>i+1).join(' → '));
   if(room.mode==='baccarat'){
-   cardRow(content,'Player',r.player);cardRow(content,'Banker',r.banker);
+   if(!stage){cardRow(content,'Player',r.player);cardRow(content,'Banker',r.banker)}
+   else line(content,inspected?'Đang xem '+inspected:'Bài Player ở hàng trên, Banker ở hàng dưới. Chạm một lá để xem.');
    line(content,'Kết quả: '+room.choices[r.winner]);
   }
   if(room.mode==='blackjack'){
-   cardRow(content,'Nhà cái',r.dealer);
-   if(room.cards)cardRow(content,'Bài của bạn',room.cards);
+   if(!stage){cardRow(content,'Nhà cái',r.dealer);if(room.cards)cardRow(content,'Bài của bạn',room.cards)}
+   else if(inspected)line(content,'Đang xem '+inspected);
   }
   if(room.mode==='poker'){
    cardRow(content,'Bài chung',room.board);
@@ -141,15 +144,21 @@ function render(){
  }
 }
 function showRoom(v){
- room=v;
+ room=v;inspected='';
  try{sessionStorage.setItem('paw-extra-table',v.id)}catch{}
  window.PawRooms?.close();$('onlineDialog').close();
  $('lobby').hidden=true;panel.hidden=false;panel.dataset.mode=v.mode;
  render();
  const epoch=++generation;
- window.PawTableStage?.open($('extraScene'),v.mode).then(scene=>{
+ window.PawTableStage?.open($('extraScene'),v.mode,(action,label)=>{
   if(epoch!==generation||!room)return;
-  stage=scene;stage?.sync(room);
+  if(action==='inspect'){inspected=label;window.PawAudio?.sfx('select');render()}
+  else if(room.mode==='blackjack'&&room.phase==='play'&&room.cards&&!room.done){
+   inspected='';window.PawAudio?.sfx('play');void command('act',{action});
+  }
+ }).then(scene=>{
+  if(epoch!==generation||!room)return;
+  stage=scene;panel.classList.toggle('has-card-stage',!!scene&&['blackjack','poker','baccarat'].includes(v.mode));render();
  }).catch(()=>{});
  poll(epoch);
 }
@@ -164,7 +173,7 @@ async function command(route,extra={}){
   await window.PawOnlineAuth.ensure();
   const v=await window.PawOnlineAuth.request('tables/'+route,{id:room?.id,round:room?.round,revision:room?.revision,...extra});
   notice('');
-  if(v.left){try{sessionStorage.removeItem('paw-extra-table')}catch{}room=null;generation++;clearTimeout(timer);clearTimeout(diceTimer);window.PawTableStage?.close();stage=null;panel.hidden=true;$('lobby').hidden=false;return}
+  if(v.left){try{sessionStorage.removeItem('paw-extra-table')}catch{}room=null;generation++;clearTimeout(timer);clearTimeout(diceTimer);window.PawTableStage?.close();stage=null;panel.classList.remove('has-card-stage');panel.hidden=true;$('lobby').hidden=false;return}
   room=v;render();
  }catch(e){notice(e.message)}
  finally{busy=false}

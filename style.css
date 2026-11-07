@@ -563,3 +563,6 @@ body:has(#extraGame:not([hidden]))>header{display:none}
 @keyframes dice-pop{from{transform:scale(.5);opacity:1}to{transform:scale(2);opacity:0}}
 @keyframes dice-sad{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.dice-celebration i{display:none}.dice-celebration::before,.dice-celebration::after,.dice-disappoint{animation-duration:.25s}}
+
+#extraGame.has-card-stage .extra-gamepad{max-height:26%}
+@media(max-height:540px) and (orientation:landscape){#extraGame.has-card-stage .extra-gamepad{max-height:31%}}

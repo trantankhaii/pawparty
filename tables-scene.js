@@ -4,7 +4,7 @@ window.PawTableStage=(()=>{
 let generation=0,stage;
 const horseColors=[0x8c3c22,0x202128,0xcd9861,0xf3ede0,0x653d2a,0x555364];
 const laneColors=[0xff654e,0x70aaff,0xffce66,0x99e795,0xb596f3,0x60e4dd];
-async function open(host,mode){
+async function open(host,mode,onInteract){
  close();
  const version=generation;
  let T;
@@ -25,6 +25,7 @@ async function open(host,mode){
  const camera=new T.PerspectiveCamera(race?48:51,1,.1,120);
  camera.position.set(...(race?[4,12,25]:[0,7,11]));
  camera.lookAt(...(race?[0,0,0]:[0,1,-1.3]));
+ scene.add(camera);
  scene.add(new T.HemisphereLight(race?0xfff4d9:0xffe0bc,race?0x6b7d64:0x4d4774,race?2.2:1.65));
  const sun=new T.DirectionalLight(race?0xffe7be:0xffd693,race?2.6:2.9);
  sun.position.set(race?-6:2,13,6);sun.castShadow=!low;
@@ -43,6 +44,7 @@ async function open(host,mode){
  const box=(parent,...args)=>part(parent,boxGeo,...args);
  const ball=(parent,...args)=>part(parent,sphereGeo,...args);
  const cylinder=(parent,...args)=>part(parent,cylGeo,...args);
+ let deckStack, standMarker;
  let cast, crowd, cup, dicePhase='open', diceAt=0, diceResult=null, diceMeshes=[], horses=[],raceStart=0,order=[],seenResult='';
  if(race){
   box(scene,0x507846,0,-.19,0,70,.30,36).castShadow=false;
@@ -133,7 +135,17 @@ async function open(host,mode){
    ball(cup,0xd2a16b,-.64,.42,0,.22,.12,.10,.58);
    box(cup,0xd2a16b,-.72,.32,0,.14,.33,.10,.58);
   }else{
-   for(let i=0;i<9;i++)box(scene,i%2?0xeee1c8:0x71374d,-.06+i*.004,1.55+i*.016,-.88,.38,.015,.54).rotation.y=i*.021;
+   deckStack=new T.Group();scene.add(deckStack);
+   deckStack.position.set(-1.62,1.54,-.32);
+   for(let i=0;i<12;i++)box(deckStack,i%3?0xeee1c8:0x71374d,i*.002,i*.013,0,.56,.014,.78);
+   const top=box(deckStack,0x742941,0,.16,0,.56,.026,.78,.18);
+   box(top,0xe9c484,0,.53,0,.83,.15,.82);
+   box(top,0x742941,0,.63,0,.72,.10,.71);
+   if(mode==='blackjack'){
+    standMarker=new T.Group();scene.add(standMarker);
+    standMarker.position.set(1.62,1.60,-.32);
+    cylinder(standMarker,0xb58a48,0,0,0,.30,.10,.30,.55);
+   }
   }
   cast=window.PawCharacters?.create(T,scene,{low,floorY:0,positions:[
    {x:0,z:mode==='dice'?-2.65:-3.2,species:'cat',fur:0xd8a978,muzzle:0xf0c490},
@@ -174,12 +186,113 @@ async function open(host,mode){
    cast.setSkins(['shadow_agent','gamer_hoodie','hacker_neon','bear_pajamas','gamer_hoodie','gamer_hoodie']);
   }
  }
+ const cardMode=['poker','blackjack','baccarat'].includes(mode);
+ const hand=new T.Group(),publicCards=new T.Group();
+ hand.position.set(0,-.68,-1.75);camera.add(hand);scene.add(publicCards);
+ const palm=new T.Group();hand.add(palm);
+ for(const side of [-1,1]){
+  ball(palm,0x9e683e,side*.42,-.13,.05,.20,.16,.10);
+  for(let i=0;i<3;i++)ball(palm,0xc79057,side*(.28+i*.055),-.075,.12,.041,.086,.047);
+ }
+ palm.visible=false;
+ palm.traverse(mesh=>{if(mesh.isMesh){mesh.castShadow=false;mesh.receiveShadow=false}});
+ const cardGeo=new T.PlaneGeometry(.265,.376),tableCardGeo=new T.PlaneGeometry(.54,.76);
+ const art=new Map();
+ const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],suits=['♠','♣','♦','♥'];
+ const name=id=>id<0?'Bài úp':ranks[Math.floor(id/4)]+suits[id%4];
+ function material(id){
+  if(art.has(id))return art.get(id);
+  const canvas=document.createElement('canvas');canvas.width=max?512:256;canvas.height=max?720:360;
+  const ctx=canvas.getContext('2d');ctx.scale(canvas.width/256,canvas.height/360);
+  const fill=ctx.createLinearGradient(0,0,230,330);
+  fill.addColorStop(0,id<0?'#713753':'#fffaf0');fill.addColorStop(1,id<0?'#311f3d':'#e3c994');
+  ctx.fillStyle=fill;ctx.fillRect(0,0,256,360);
+  ctx.strokeStyle='#bd965e';ctx.lineWidth=5;ctx.strokeRect(10,10,236,340);
+  ctx.lineWidth=2;ctx.strokeRect(20,20,216,320);
+  ctx.fillStyle=id<0?'#e9cc90':id%4>1?'#972640':'#203630';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='bold 116px Georgia';
+  ctx.fillText(id<0?'◆':suits[id%4],128,185);
+  if(id>=0){
+   ctx.font='bold 42px Georgia';ctx.fillText(name(id),53,61);
+   ctx.save();ctx.translate(256,360);ctx.rotate(Math.PI);ctx.fillText(name(id),53,61);ctx.restore();
+  }
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  const result=new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false});
+  art.set(id,result);return result;
+ }
+ if(standMarker){
+  const tile=new T.Mesh(tableCardGeo,material(-1));
+  tile.scale.set(.73,.55,1);tile.position.y=.062;tile.rotation.x=-Math.PI/2;standMarker.add(tile);
+ }
+ let handMeshes=[],tableMeshes=[],handKey='',tableKey='',selected=null,drawEnabled=false;
+ function cardsForRoom(room){
+  if(!cardMode)return;
+  drawEnabled=mode==='blackjack'&&room.phase==='play'&&!!room.cards&&!room.done;
+  if(standMarker)standMarker.visible=drawEnabled;
+  const ids=room.phase==='open'?[]:room.cards||[];
+  const nextHand=room.round+':'+ids.join(',');
+  if(nextHand!==handKey){
+   const old=handMeshes.map(mesh=>mesh.userData.id);
+   selected=null;handKey=nextHand;handMeshes.forEach(mesh=>hand.remove(mesh));handMeshes=[];
+   ids.forEach((id,i)=>{
+    const mesh=new T.Mesh(cardGeo,material(id));
+    const offset=i-(ids.length-1)/2;
+    mesh.userData={id,x:offset*.185,y:-Math.abs(offset)*.022,arrival:performance.now()+(old.length?0:i*90),fresh:!old.includes(id)};
+    mesh.position.set(mesh.userData.x,mesh.userData.y,0);
+    mesh.rotation.z=-offset*.095;mesh.renderOrder=4+i;
+    hand.add(mesh);handMeshes.push(mesh);
+   });
+  }
+  palm.visible=handMeshes.length>0;
+  const rows=mode==='poker'?[room.board||[]]:mode==='blackjack'?[room.dealer?[...room.dealer,...(room.phase==='play'?[-1]:[])]:[]]:
+   [room.result?.player||[],room.result?.banker||[]];
+  const nextTable=room.round+':'+JSON.stringify(rows);
+  if(nextTable!==tableKey){
+   tableKey=nextTable;publicCards.clear();tableMeshes=[];
+   rows.forEach((row,r)=>row.forEach((id,i)=>{
+    const mesh=new T.Mesh(tableCardGeo,material(id));
+    mesh.userData={id,table:true};mesh.rotation.x=-Math.PI/2;
+    mesh.position.set((i-(row.length-1)/2)*.64,1.56,rows.length===1?-.79:-.83+r*.89);
+    publicCards.add(mesh);tableMeshes.push(mesh);
+   }));
+  }
+ }
+ const raycaster=new T.Raycaster(),pointer=new T.Vector2();
+ const canvas=renderer.domElement;
+ let touch;
+ function pointerDown(e){touch={id:e.pointerId,x:e.clientX,y:e.clientY}}
+ function pointerUp(e){
+  if(!touch||touch.id!==e.pointerId||Math.hypot(touch.x-e.clientX,touch.y-e.clientY)>9){touch=null;return}
+  touch=null;
+  const rect=canvas.getBoundingClientRect();
+  pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
+  raycaster.setFromCamera(pointer,camera);
+  const hit=raycaster.intersectObjects(handMeshes,false)[0];
+  if(hit){
+   selected=selected===hit.object?null:hit.object;
+   onInteract?.('inspect',selected?name(selected.userData.id):'');
+   return;
+  }
+  if(drawEnabled&&deckStack&&raycaster.intersectObject(deckStack,true).length){onInteract?.('hit');return}
+  if(drawEnabled&&standMarker&&raycaster.intersectObject(standMarker,true).length){onInteract?.('stand');return}
+  const tableHit=raycaster.intersectObjects(tableMeshes,false)[0];
+  if(tableHit)onInteract?.('inspect',name(tableHit.object.userData.id));
+ }
+ if(cardMode){
+  canvas.addEventListener('pointerdown',pointerDown);
+  canvas.addEventListener('pointerup',pointerUp);
+  canvas.addEventListener('pointercancel',()=>{touch=null});
+  canvas.style.touchAction='manipulation';
+ }
  function resize(){
   const {clientWidth:w,clientHeight:h}=host;if(!w||!h)return;
   const ratio=max?Math.min((w>h?1920:1080)/w,(w>h?1080:1920)/h):Math.min(devicePixelRatio,low?1:1.6);
   renderer.setPixelRatio(ratio);renderer.setSize(w,h);camera.aspect=w/h;
   camera.fov=w<h?(race?65:61):(race?48:51);
   camera.updateProjectionMatrix();
+  const half=1.75*Math.tan(camera.fov*Math.PI/360);
+  hand.position.y=-half*.44;hand.scale.setScalar(Math.min(1.2,camera.aspect*1.25));
  }
  const down=new T.Vector3(0,-1,0),grip=new T.Vector3(),worldHand=new T.Vector3();
  const upperVector=new T.Vector3(),foreVector=new T.Vector3();
@@ -241,10 +354,20 @@ async function open(host,mode){
     horse.legs.forEach((leg,j)=>{leg.rotation.z=gait*(j%2===Math.floor(j/2)?-.75:.75)});
    });
   }
+  for(const mesh of handMeshes){
+   const m=mesh.userData;
+   const progress=m.fresh?smooth((now-m.arrival)/400):1;
+   const lift=mesh===selected?.12:0;
+   mesh.position.x=m.x+(1-progress)*-.42;
+   mesh.position.y+=(m.y+lift+(1-progress)*.48-mesh.position.y)*.23;
+   mesh.position.z+=(mesh===selected?.06-mesh.position.z:-mesh.position.z)*.23;
+  }
+  if(deckStack)deckStack.children[12].material.emissive.setHex(drawEnabled?0x44221b:0);
   renderer.render(scene,camera);
  });
  stage={
   sync(room){
+   cardsForRoom(room);
    if(cast)cast.actors.forEach((actor,i)=>{actor.root.visible=i===0||i<=room.players.length});
    if(cup&&room.phase!==dicePhase){
     dicePhase=room.phase;
@@ -259,6 +382,8 @@ async function open(host,mode){
   dispose(){
    observer.disconnect();renderer.setAnimationLoop(null);cast?.dispose();crowd?.dispose();
    for(const material of materials.values())material.dispose();
+   for(const material of art.values()){material.map.dispose();material.dispose()}
+   cardGeo.dispose();tableCardGeo.dispose();
    for(const geometry of [boxGeo,sphereGeo,cylGeo])geometry.dispose();
    renderer.dispose();renderer.domElement.remove();
   }
