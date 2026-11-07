@@ -7,7 +7,7 @@ if(!panel)return;
 const names={dice:'Tài Xỉu',race:'Đua ngựa',poker:'Poker Texas Hold’em',blackjack:'Xì dách',baccarat:'Baccarat'};
 const rules={
  dice:'Ba xúc xắc. Xỉu 4–10, Tài 11–17. Bộ ba làm cả hai cửa thua. Thắng nhận gấp 2 lần cược.',
- race:'Chọn ngựa về nhất. Hệ số trên mỗi cửa là tổng tiền trả, gồm cả vốn cược.',
+ race:'Chạm vào model ngựa để khóa cược và theo camera ngựa đó. Đường đua 5 km, thời gian mô phỏng rút gọn. Hệ số trả thưởng gồm vốn cược.',
  baccarat:'Player trả 2×, Banker 1,95×, Hòa 9×. Cược Player và Banker được hoàn nếu hòa.',
  blackjack:'Rút tối đa 5 lá. So với máy theo thứ tự xì bàn, xì dách, ngũ linh, rồi đến điểm. Máy dừng từ 17; xì bàn và xì dách thắng trả 2,5×, thắng thường trả 2×, bằng nhau hoàn cược.',
  poker:'Hold’em cược cố định. Mỗi người góp 1 mức cược mở ván và có thể cược thêm tối đa 1 mức mỗi vòng. Tạm giữ 5 mức cược, hoàn phần chưa dùng khi hết ván. Chia pot khi hòa.'
@@ -87,11 +87,21 @@ function render(){
  content.replaceChildren();buttons.replaceChildren();
  const send=(route,extra)=>()=>command(route,extra);
  if(room.phase==='open'){
+  const spatial=!!stage&&['blackjack','poker','baccarat'].includes(room.mode);
+  if(room.mode==='race'&&stage){
+   line(content,room.pick===undefined?'Chạm trực tiếp một con ngựa để chọn.':'Đang theo '+room.choices[room.pick]+' · Trả '+room.racePays[room.pick]+'× nếu về nhất.');
+   if(room.pick===undefined)line(content,room.racePays.map((n,i)=>'Ngựa '+(i+1)+': '+n+'×').join(' · '));
+   if(room.host)buttons.append(action('Bắt đầu',send('start'),!room.hasBets));
+   return;
+  }
+  if(spatial){line(content,room.hasBets&&room.host?'Chạm ô CHIA BÀI để bắt đầu.':'Chạm ô cược trên mặt bàn.');return}
   line(content,room.mode==='dice'&&room.pick!==undefined?'Đã khóa cửa '+room.choices[room.pick]+'.':'Chọn cửa trước khi chủ bàn bắt đầu.');
   room.choices.forEach((label,pick)=>buttons.append(action(
     (room.pick===pick?'✓ ':'')+label+(room.racePays?' · '+room.racePays[pick]+'×':''),
     send('bet',{pick}),room.mode==='dice'&&room.pick!==undefined)));
   if(room.host)buttons.append(action(room.mode==='dice'?'Chốt bàn và lắc':'Chốt cược và bắt đầu',send('start'),!room.hasBets));
+ }else if(room.phase==='racing'){
+  line(content,room.race.startIn?'Chuẩn bị xuất phát…':'Đường đua 5 km · '+room.race.progress.filter(p=>p>=1).length+'/6 ngựa đã cán đích');
  }else if(room.phase==='shake'){
   const waiting=Date.now()<diceReadyAt;
   line(content,waiting?'Nhà cái đang gom và lắc xúc xắc…':'Đã lắc xong. Chờ người chơi mở bầu.');
@@ -103,12 +113,13 @@ function render(){
   if(room.mode==='blackjack'){
    if(!stage)cardRow(content,'Nhà cái',room.dealer,true);
    else if(room.cards&&!room.done)line(content,'Chạm cọc bài đỏ để rút, hoặc chạm thẻ bên phải để dừng.');
-   if(room.cards&&!room.done)buttons.append(action('Rút',send('act',{action:'hit'})),action('Dừng',send('act',{action:'stand'})));
+   if(!stage&&room.cards&&!room.done)buttons.append(action('Rút',send('act',{action:'hit'})),action('Dừng',send('act',{action:'stand'})));
    if(room.done)line(content,'Đang đợi những người chơi còn lại.');
   }else{
    if(!stage)cardRow(content,'Bài chung',room.board);
    line(content,'Đến lượt '+room.turnName+(room.due?' · Cần theo '+room.due+' xu':''));
-   if(room.yourTurn){
+   if(stage&&room.yourTurn)line(content,'Chạm thẻ hành động trên bàn.');
+   if(!stage&&room.yourTurn){
     buttons.append(action(room.due?'Theo cược':'Xem',send('act',{action:room.due?'call':'check'})));
     if(!room.price)buttons.append(action('Cược '+room.bet+' xu',send('act',{action:'bet'})));
     buttons.append(action('Bỏ bài',send('act',{action:'fold'})));
@@ -140,7 +151,10 @@ function render(){
    line(content,r.winners.join(', ')+' thắng pot '+r.pot+' xu');
   }
   if(room.payout!==undefined&&!r.dice)line(content,'Máy chủ đã trả '+room.payout+' xu (gồm phần hoàn cược nếu có).');
-  if(room.host)buttons.append(action('Mở cược ván mới',send('next')));
+  if(room.host){
+   if(stage&&['blackjack','poker','baccarat'].includes(room.mode))line(content,'Chạm thẻ VÁN MỚI trên bàn để chơi tiếp.');
+   else buttons.append(action('Mở cược ván mới',send('next')));
+  }
  }
 }
 function showRoom(v){
@@ -152,7 +166,12 @@ function showRoom(v){
  const epoch=++generation;
  window.PawTableStage?.open($('extraScene'),v.mode,(action,label)=>{
   if(epoch!==generation||!room)return;
-  if(action==='inspect'){inspected=label;window.PawAudio?.sfx('select');render()}
+  if(action==='horse'&&room.phase==='open'&&room.pick===undefined){window.PawAudio?.sfx('select');void command('bet',{pick:label});}
+  else if(action==='table-action'){
+   const {action:route,arg}=label;window.PawAudio?.sfx(route==='start'?'shuffle':'select');
+   void command(route,route==='bet'?{pick:arg}:route==='act'?{action:arg}:{});
+  }
+  else if(action==='inspect'){inspected=label;window.PawAudio?.sfx('select');render()}
   else if(room.mode==='blackjack'&&room.phase==='play'&&room.cards&&!room.done){
    inspected='';window.PawAudio?.sfx('play');void command('act',{action});
   }
@@ -183,7 +202,7 @@ async function poll(epoch){
  try{
   const v=await window.PawOnlineAuth.request('tables/state',{id:room.id});
   if(epoch!==generation||!room)return;
-  if(!busy&&v.revision!==room.revision){room=v;render()}
+  if(!busy&&(v.revision!==room.revision||v.phase==='racing')){room=v;render()}
   const profile=await window.PawOnlineAuth.request('me');
   if(epoch===generation&&$('coins'))$('coins').textContent=profile.coins.toLocaleString('vi-VN');
  }catch(e){notice(e.message)}

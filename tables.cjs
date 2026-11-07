@@ -79,10 +79,19 @@ function start(room){
   room.phase='shake';
   room.shakeEndsAt=Date.now()+2800;
  }else if(room.mode==='race'){
-  let draw=randomInt(100),winner=raceWeights.findIndex(w=>(draw-=w)<0);
-  room.result={winner,order:[winner,...raceWeights.map((_,i)=>i).filter(i=>i!==winner).sort((a,b)=>raceWeights[b]-raceWeights[a])]};
-  for(const p of players)p.payout=p.pick===winner?room.bet*racePays[winner]:0;
-  finish(room);
+  const candidates=raceWeights.map((weight,index)=>({weight,index}));
+  const order=[];
+  while(candidates.length){
+   let draw=randomInt(candidates.reduce((sum,horse)=>sum+horse.weight,0));
+   const i=candidates.findIndex(horse=>(draw-=horse.weight)<0);
+   order.push(candidates.splice(i,1)[0].index);
+  }
+  const times=[];
+  let finishTime=32000;
+  for(const horse of order){finishTime+=randomInt(450,1001);times[horse]=finishTime}
+  room.phase='racing';
+  room.race={starts:Date.now()+2300,times,order};
+  room.deadline=room.race.starts+finishTime+1700;
  }else if(room.mode==='baccarat'){
   room.result=baccarat(room.cards);
   const w=room.result.winner;
@@ -183,7 +192,20 @@ function act(room,id,action){
  p.done=action==='stand'||blackjack(p.cards).value>=21||p.cards.length>=5;
  if(bettors(room).every(member=>member.done))finishBlackjack(room);
 }
+function raceProgress(room,now){
+ return room.race.times.map((time,lane)=>{
+  const progress=Math.max(0,Math.min(1,(now-room.race.starts)/time));
+  return Math.max(0,Math.min(1,progress+Math.sin(progress*Math.PI*2+lane)*Math.sin(progress*Math.PI)*.021));
+ });
+}
 function tick(room){
+ if(room.phase==='racing'){
+  if(room.deadline>Date.now())return false;
+  const {order}=room.race,winner=order[0];
+  room.result={winner,order};
+  for(const p of bettors(room))p.payout=p.pick===winner?room.bet*racePays[winner]:0;
+  finish(room);return true;
+ }
  if(room.phase!=='play'||room.deadline>Date.now())return false;
  if(room.mode==='poker'){
   const p=actors(room).find(member=>member.id===room.turn);
@@ -197,7 +219,8 @@ function view(room,id){
  if(!own)fail('Bạn chưa vào bàn.');
  const result=room.phase==='result';
  return {id:room._id,name:room.name,mode:room.mode,bet:room.bet,choices:modes[room.mode],racePays:room.mode==='race'?racePays:undefined,
-  revision:room.revision,round:room.round,phase:room.phase,deadline:room.deadline,shakeRemaining:room.phase==='shake'?Math.max(0,room.shakeEndsAt-Date.now()):undefined,host:room.players[0]===own,
+  revision:room.revision,round:room.round,phase:room.phase,deadline:room.deadline,
+  race:room.phase==='racing'?{progress:raceProgress(room,Date.now()),startIn:Math.max(0,room.race.starts-Date.now()),firstFinished:Date.now()>=room.race.starts+room.race.times[room.race.order[0]]?room.race.order[0]:null}:undefined,shakeRemaining:room.phase==='shake'?Math.max(0,room.shakeEndsAt-Date.now()):undefined,host:room.players[0]===own,
   hasBets:bettors(room).length>0,pick:own.pick,payout:result?own.payout:undefined,done:own.done,
   cards:own.cards,board:room.board,dealer:room.dealer?(result?room.dealer:[room.dealer[0]]):undefined,
   yourTurn:room.turn===id,turnName:actors(room).find(p=>p.id===room.turn)?.name,
@@ -242,7 +265,7 @@ function createService({rooms,users,transaction}){
   }else{
    if(!p)fail('Bạn chưa vào bàn.');
    if(route==='leave'){
-    if(['play','shake'].includes(room.phase)&&Number.isInteger(p.pick))fail('Hãy đợi ván hiện tại kết thúc.');
+    if(['play','shake','racing'].includes(room.phase)&&Number.isInteger(p.pick))fail('Hãy đợi ván hiện tại kết thúc.');
     if(room.phase==='open'&&Number.isInteger(p.pick))await users.updateOne({_id:id},{$inc:{coins:room.bet*(room.mode==='poker'?5:1)}},{session});
     room.players=room.players.filter(member=>member.id!==id);
     if(room.players.length){
@@ -253,7 +276,7 @@ function createService({rooms,users,transaction}){
    if(route==='bet'){
     if(room.phase!=='open'||room.round!==body.round)fail('Bàn đã chốt cược.');
     if(!Number.isInteger(body.pick)||!modes[room.mode][body.pick])fail('Cửa cược không hợp lệ.');
-    if(room.mode==='dice'&&Number.isInteger(p.pick)){
+    if(['dice','race'].includes(room.mode)&&Number.isInteger(p.pick)){
      if(p.pick!==body.pick)fail('Cửa cược đã khóa cho ván này.');
      return view(room,id);
     }

@@ -183,6 +183,17 @@ async function main(){
       state=await post('reveal');
       assert.deepEqual((await post('reveal')).result,state.result);
     }
+    if(mode==='race'){
+      assert.equal(state.phase,'racing');
+      assert.equal(state.result,undefined);
+      assert.equal(state.race.progress.length,6);
+      assert(!Object.hasOwn(state.race,'order'));
+      const activeRace=maps.extraTables.get(table.id);
+      activeRace.deadline=Date.now()-1;
+      activeRace.race.starts=Date.now()-50000;
+      state=await post('state');
+      assert.equal(new Set(state.result.order).size,6);
+    }
     if(mode==='blackjack'&&state.phase==='play'){
       assert.equal(state.dealer.length,1);
       state=await post('act',{revision:state.revision,action:'stand'});
