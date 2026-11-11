@@ -5,7 +5,29 @@ try{token=sessionStorage.getItem(sessionKey)||'';localStorage.removeItem('paw-on
 const say=s=>{$('#onlineMessage').textContent=s};
 async function api(route,body){const r=await fetch('/api/'+route,{method:body?'POST':'GET',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});const v=await r.json();if(!r.ok)throw Error(v.error||'Máy chủ chưa sẵn sàng');return v;}
 async function login(){if(window.PawFacebook){await window.PawFacebook.ensure();if(window.PawFacebook.required())return;}if(location.protocol==='file:')throw Error('Online cần mở địa chỉ máy chủ, không chạy từ file HTML. Xem ONLINE.md.');if(token){try{await api('me');return}catch(e){if(!e.message.includes('Phiên'))throw e;token='';try{sessionStorage.removeItem(sessionKey)}catch{}}}const u=await api('register',{name:$('#onlineName').value});token=u.token;try{sessionStorage.setItem(sessionKey,token)}catch{}}
-window.PawOnlineAuth={ensure:login,request:api,token:()=>token,currentRoom:()=>room?.id||null};
+// Restore an authenticated player's existing classic/skill room after a refresh.
+// Reuse the server's authoritative state rather than creating another guest or room.
+async function resume(){
+ if(room||busy)return false;
+ const params=new URLSearchParams(location.search);
+ if(params.has('room')||params.has('extraTable'))return false;
+ try{if(sessionStorage.getItem('paw-extra-table'))return false}catch{}
+ // Guest tokens are per tab. Facebook sessions are authenticated by HttpOnly cookie.
+ if(!token&&!window.PawFacebook)return false;
+ try{
+  const profile=await api('me');
+  const id=profile?.active;
+  if(!/^[0-9a-f]{12}$/.test(id||'')||room||busy)return false;
+  const current=await api('room?id='+encodeURIComponent(id));
+  if(room||busy||current.id!==id)return false;
+  enter(current);
+  return true;
+ }catch(e){
+  // Stale sessions, deleted rooms or an offline server must not block manual joining.
+  return false;
+ }
+}
+window.PawOnlineAuth={ensure:login,request:api,token:()=>token,currentRoom:()=>room?.id||null,resume};
 $('#online').onclick=()=>{$('#onlineDialog').showModal();window.PawRooms?.open(new URLSearchParams(location.search).get('room'));say('Chọn phòng đang chờ hoặc tạo bàn mới. Tiến lên cần 4 người. Các chế độ khác có thể bắt đầu từ 1 người.');};$('#onlineClose').onclick=()=>{window.PawRooms?.close();$('#onlineDialog').close();};$('#openRoomDirectory')?.addEventListener('click',()=>$('#online').click());
 for(const mode of ['create','join','quick'])$('#net'+mode).onclick=async()=>{if(busy)return;window.PawAudio?.startForGame();busy=true;try{await login();const options={name:$('#onlineRoom').value,bet:Number($('#onlineBet').value),password:mode==='join'?$('#onlineJoinPassword').value:$('#onlinePassword').value,visibility:$('#onlineVisibility').value,mode:$('#onlineMode').value,id:$('#onlineCode').value.trim()};
 if(mode==='create'&&window.PawExtraTables?.supports(options.mode)){await window.PawExtraTables.enter('create',options);return;}
@@ -36,5 +58,6 @@ function render(){
  $('#game').classList.toggle('online-round-ended',finished);
  $('#game').classList.toggle('online-idle',!active);if(!room.players[target]||target===me){target=room.players.findIndex((p,i)=>p&&i!==me);if(target<0)target=(me+1)%4;}$('#roomTitle').textContent=room.name;$('#stakeLabel').textContent='ONLINE · '+(room.mode==='skill'?'THẦN BÀI':room.mode==='classic'?'CHUẨN':'CỔ ĐIỂN')+' · '+room.bet+' xu · '+room.players.length+'/4 · '+room.id;$('#status').textContent=finished?'':!g?'Đang chờ đủ 4 người':g.turn===me?'ĐẾN LƯỢT BẠN':playerLabel(room.players[g.turn])+' đang đánh';$('#players').replaceChildren();$('#target').replaceChildren();for(let rel=1;rel<=3;rel++){const i=(me+rel)%4,p=room.players[i];const b=document.createElement('button');b.className='player'+(i===target?' targeted':'');b.dataset.seat=String(i);b.textContent=p?playerLabel(p)+' · '+ (g?g.counts[i]+' lá':'Đang chờ'):'Ghế trống';if(p?.avatar&&/^https:\/\//.test(p.avatar)){const image=document.createElement('img');image.className='fb-player-photo';image.alt='';image.referrerPolicy='no-referrer';image.src=p.avatar;b.prepend(image);}b.onclick=()=>{if(window.PawGodCards?.targetTap(i))return;target=i;render()};$('#players').append(b);if(p){const opt=document.createElement('option');opt.value=i;opt.textContent=playerLabel(p);$('#target').append(opt)}}$('#target').value=target;$('#hand').replaceChildren(...(g?.hand||[]).map(c=>card(c,true)));$('#pile').replaceChildren(...(g?.top?.cards||[]).map(c=>card(c,false)));const combo=g&&window.TLMN?.classify(chosen);$('#selectionInfo').textContent=chosen.length?(combo?window.TLMN.names[combo.type]+' · '+chosen.length+' lá':'Bộ bài chưa hợp lệ'):'Chạm các lá trên tay để chọn bộ, vuốt ngang nếu cần';if(finished)window.PawEffects?.reset();const isSkill=room.mode==='skill';window.PawGodCards?.sync(isSkill?{room,chosen:[...chosen],target,onUse:payload=>command('skills/use',payload)}:null);const canChop=combo?.type==='pairs4'&&g.top&&g.last!==me&&window.TLMN.beats(combo,g.top);$('#play').disabled=!active||!combo||(g.turn!==me&&!canChop);$('#pass').disabled=!active||g.turn!==me||!g.top;window.PawScene?.sync(g?.hand||[],chosen);window.PawScene?.setSeat?.(me);window.PawScene?.setSkins?.(room.players.map(p=>p.skinId||'gamer_hoodie'));window.PawScene?.setTable(g?.tableHistory||[],true);const last=g?.tableHistory?.at(-1);const marker=$('#tableComboLabel');if(marker)marker.textContent=last?(window.PawEffects?.label(last)||''):' ';for(const e of g?.events||[]){if(e.id<=seen)continue;seen=e.id;if(e.kind==='play'){window.PawAudio?.sfx('play');window.PawEffects?.play(e);}else if(e.kind==='pass')window.PawAudio?.sfx('pass');else if(e.kind==='forced_pass'){window.PawAudio?.sfx('pass');$('#netNotice').textContent=playerLabel(room.players[e.actor])+' bị Đấm bốc — BUỘC BỎ LƯỢT!';window.PawScene?.act('react',(e.actor-me+4)%4);}if(e.kind==='skill'){window.PawAudio?.sfx('special');window.PawSkillFX?.play(e);const move={hide_card:'drop',secret_swap:'swap',peek_cards:'peek',boxing:'punch',water_gun:'water',do_thanh:'play'}[e.skillId]||'play';const relative=Number.isInteger(e.target)?(e.target-me+4)%4:1;if(e.actor===me)window.PawScene?.act(move,relative||1);else if(relative>0)window.PawScene?.act('react',relative);if(e.skillId==='do_thanh')window.PawScene?.special?.('do_thanh',1);if(!Number.isInteger(e.target))$('#netNotice').textContent=playerLabel(room.players[e.actor])+' sử dụng '+e.skillId;}if(Number.isInteger(e.target)&&room.players[e.target]){const rel=(e.target-me+4)%4;$('#netNotice').textContent=playerLabel(room.players[e.actor])+' → '+playerLabel(room.players[e.target])+': '+(e.skillId||e.kind);if(e.kind!=='skill'){if(e.actor===me)window.PawScene?.act(e.kind,rel||1);else if(rel>0)window.PawScene?.act('react',rel)}}}}
 const invite=new URLSearchParams(location.search).get('room');if(invite){$('#onlineCode').value=invite;$('#online').click()}
+setTimeout(resume,0);
 })();
 
