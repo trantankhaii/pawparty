@@ -126,6 +126,11 @@ async function main(){
   const replay=await success('POST','/api/skills/use',{id:roomId,expectedRevision:rev,skillId:'peek_cards',targetSeat:1,actionId:'integration-skill-0001'},auth[0]);
   assert.equal(replay.replayed,true);
   assert.equal(state().game.skillState.used[0].peek_cards,1);
+  // Public animation events are bounded; receipts must survive their eviction.
+  state().game.events=[];
+  const oldRetry=await success('POST','/api/skills/use',{id:roomId,expectedRevision:rev,skillId:'peek_cards',targetSeat:1,actionId:'integration-skill-0001'},auth[0]);
+  assert.equal(oldRetry.replayed,true);
+  assert.equal(state().game.skillState.used[0].peek_cards,1);
   const forbidden=await call('POST','/api/inventory/equip-skin',{skinId:'gamer_hoodie',expectedInventoryVersion:2},auth[0]);
   assert.equal(forbidden.status,409);
   const blocked=await call('POST','/api/skills/use',{id:roomId,expectedRevision:state().revision,skillId:'do_thanh',fromCard:1,toCard:51,actionId:'integration-skill-0002'},auth[0]);
@@ -292,3 +297,4 @@ async function main(){
   process.env.AUTH_MODE='guest';
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
+

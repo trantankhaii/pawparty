@@ -151,7 +151,9 @@ if(room.status!=='playing')error('Phòng chưa chơi hoặc đã kết thúc');
 if(url.pathname==='/api/skills/use'){
  if(room.mode!=='skill')error('Phòng này không bật Thần Bài');
  if(typeof body.actionId!=='string'||!/^[A-Za-z0-9_-]{8,100}$/.test(body.actionId))error('Mã hành động không hợp lệ');
- const repeated=room.game.events.find(e=>e.actionId===body.actionId&&e.actor===seat);
+ // Receipts belong to the match, not the rolling animation-event buffer.
+ room.game.skillActionIds??=room.game.events.filter(e=>e.actionId).map(e=>({actor:e.actor,actionId:e.actionId}));
+ const repeated=room.game.skillActionIds.find(e=>e.actionId===body.actionId&&e.actor===seat);
  if(repeated)return {...G.view(room,u._id),replayed:true,privateResult:null};
 }
 if((body.expectedRevision??body.revision)!==room.revision)error('Bàn vừa thay đổi, thử lại');
@@ -161,6 +163,7 @@ else if(url.pathname==='/api/skills/use'){
  if(typeof body.actionId!=='string'||!/^[\w-]{8,100}$/.test(body.actionId))error('Mã hành động không hợp lệ');
  const result=G.Skills.apply(room.game,seat,body.skillId,body,room.players[seat].skillIds||[]);
  extra=result.privateResult;const ev=room.game.events.at(-1);ev.actionId=body.actionId;
+ room.game.skillActionIds.push({actor:seat,actionId:body.actionId});
 }else error('API không hợp lệ');if(url.pathname==='/api/play')room.deadline=Date.now()+35000;room.revision++;room.updatedAt=new Date();await settle(room,session);await rooms.replaceOne({_id:room._id},room,{session});return {...G.view(room,u._id),privateResult:extra};
 });send(200,result);
 
@@ -169,3 +172,4 @@ else if(url.pathname==='/api/skills/use'){
 let cached;
 module.exports=async(req,res)=>{try{cached??=createHandler().catch(e=>{cached=null;throw e});return await (await cached)(req,res)}catch(e){console.error('PawParty DB init failed',{name:e?.name,code:e?.code,causeCode:e?.cause?.code});res.writeHead(503,{'Content-Type':'application/json'});res.end(JSON.stringify({error:'Máy chủ chưa kết nối được MongoDB. Kiểm tra cấu hình Atlas.'}));}};
 if(require.main===module)http.createServer(module.exports).listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Paw Party: http://localhost:'+(process.env.PORT||3000)));
+

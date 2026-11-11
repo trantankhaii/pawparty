@@ -20,10 +20,8 @@ function createBotGames({users,shop,transaction}){
       ['Mèo Mưu Mẹo','shadow_agent'],['Heo Hóng Hớt','bear_pajamas'],['Cún Cà Khịa','hacker_neon']
      ].map(([name,skinId],i)=>({id:'bot'+i,name,skinId}))],game:G.deal(opener)};
     G.Skills.init(room.game);
-    if(opener<0){
-     const winner=room.game.hands.findIndex(hand=>G.R.instant(hand));
-     if(winner>=0)room.game.winner=winner;
-    }
+    const winner=room.game.hands.findIndex(hand=>G.R.instant(hand));
+    if(winner>=0)room.game.winner=winner;
     delta=-bet;changed=true;
    }
   }else{
@@ -59,4 +57,5 @@ function createBotGames({users,shop,transaction}){
  });
 }
 module.exports={createBotGames};
+
 

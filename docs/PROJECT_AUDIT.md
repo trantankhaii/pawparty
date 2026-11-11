@@ -1,0 +1,38 @@
+# Paw Party — audit 2026-11-11
+Baseline: GitHub main 42ab435f970263557205540f3579635b301281bc, package 0.9.4.
+56 tracked files downloaded through authenticated GitHub connector to outputs/pawparty-studio. Old outputs/pawparty is 0.6 and MUST NOT overwrite main. Local Git is a source snapshot, not a clone of remote history.
+
+## Evidence and status
+| Feature | Classification | Evidence / limits |
+|---|---|---|
+| Card classification / chopping | Working, needs improvement | rules.js shared by UI and game.cjs; existing 20-game test passed; exhaustive 8191 subset scan for each 13-card decision |
+| Game turns / skill effects | Working, tested at unit level | server-test, skills-test pass; four seats hard-coded; 6 skills, capped uses and cooldown |
+| Bot | Implemented/integrated, needs improvement | bot-game.cjs calls authoritative engine; one greedy difficulty; requires server/auth; no offline practice |
+| Online rooms | Implemented, not staging verified | server.cjs Mongo transactions, revisions, request-driven timeout; mocked API tests pass |
+| MongoDB production initialization | Production smoke verified | GET /api/health 200: database=ready, authMode=facebook, 2026-11-11; NOT proof of concurrent transactions |
+| Facebook | Code and mock tests; configured in production | GET /api/auth/config 200 required=true configured=true; real OAuth not exercised this cycle |
+| Friends | Incomplete | Facebook app friends + presence; no internal friend requests |
+| Shop / inventory | Implemented, mock-tested | 6 skills, 20 procedural outfits, purchases with transaction IDs, inventory versions |
+| 3D / mobile / audio | Implemented, needs device verification | Three 0.170 CDN; procedural characters/saloon/NPCs, quality levels, synthesized audio, touch picking; FPS unmeasured |
+| Extra modes | Implemented, limited mocked tests | dice, race, baccarat, blackjack, simplified poker in tables.cjs; not requested ranked/tournament modes |
+| Ranked / survival / tournaments / daily challenges | Not developed | No services or UI implementation |
+| XP / quests / achievements / seasons | Not developed | No modules/collections |
+| CI / build | Implemented, needs stronger gates | syntax + tests in build; no lockfile; workflow fixed branch allowlist |
+| Git → Vercel | Production verified for historical commit | dpl_6sd9m62bwkmkXAhPwLQ4PQgVnTrG READY source=git; this cycle changes not released |
+
+## Priority defects / gaps
+P1: online selection remains after opponent swap/water changes own hand; stale cards may be submitted. Reproduce with controlled API snapshots.
+P1: rewarded ads claims trust elapsed time + client ticket, not provider completion. A script can claim without watching. Do not certify production economy.
+P1: online DOM test has missing classList/dataset methods; code catches render error, yet test reports success after only checking visibility.
+P1: bot rematches skip instant-win checking whereas online beginRound checks every deal.
+P1: no real Mongo concurrency/rollback tests or real Facebook end-to-end evidence.
+P2: exhaustive choices generation makes large simulation and mobile hints costly.
+P2: same-origin POST check absent Origin accepted; OAuth state not persisted one-use; deletion not transactional and ignores extra-table/bot participation. Security review needed.
+P2: room GET opens transaction even on ordinary poll; 1.2s room polling plus profile request, latency/cost not measured.
+P2: README/ONLINE/FACEBOOK_SETUP contain stale statements about local bot wallet and deployment.
+P2: rules omit thoi/cong; preserve legacy behavior until optional versioned ruleset exists.
+P2: skill dedup lives only in last 30 events; play retries rejected by revision, no stable receipt replay.
+No secrets read or stored. Production data untouched.
+
+## Cycle resolution
+Stale-selection, bot rematch instant wins, false-positive DOM fixture and skill receipt expiry corrected with regressions. Candidate generation optimized with exact equivalence testing. Real Mongo initialization and Facebook config are now confirmed by production read-only smoke; earlier access/setup blocker is historical, not evidence that production is still unconfigured. Remaining P1 economy and real integration gates are open.

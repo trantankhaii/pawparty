@@ -1,0 +1,22 @@
+{
+  "ruleset": "pawparty-legacy-v1",
+  "games": 10000,
+  "moves": 447008,
+  "skills": 9149,
+  "instant": 307,
+  "wins": [
+    2595,
+    2444,
+    2539,
+    2422
+  ],
+  "maxSteps": 78,
+  "durationMs": 10352,
+  "node": "v24.22.1",
+  "seedRange": [
+    1,
+    10000
+  ],
+  "scope": "Engine only; not network, MongoDB, browser or load verification",
+  "passed": true
+}

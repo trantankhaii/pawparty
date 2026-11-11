@@ -1,25 +1,20 @@
-# Paw Party v5
+# Paw Party — stabilization 0.9.5
 
-Mở index.html bằng Chrome/Edge hoặc mở bản một file PawParty-v5.html. Cảnh 3D cần Internet và WebGL. Đây là bản local chơi với 3 bot, chưa có Facebook Login hoặc multiplayer.
+Game Tiến lên miền Nam với bàn 3D, bot phía server, phòng online, 6 kỹ năng, shop và 20 trang phục. HTML/CSS/JavaScript, Three.js, Node và MongoDB; triển khai qua GitHub → Vercel.
 
-## Tiến lên miền Nam — quy ước bàn
-- Bộ hợp lệ: lẻ, đôi, sám cô, sảnh từ 3 lá (không chứa 2), tứ quý, 3/4 đôi thông.
-- Bộ cùng loại phải cùng số lá; so lá lớn nhất, chất bích < chuồn < rô < cơ.
-- Mỗi ván người có 3 bích mở bằng bộ chứa 3 bích. Bỏ lượt thì bỏ cả vòng; vòng mới khi lượt quay về người đánh cuối.
-- Ba đôi thông chặt một heo. Tứ quý chặt một/đôi heo hoặc ba đôi thông. Bốn đôi thông chặt một/đôi heo, tứ quý, ba đôi thông; được chặt ngoài lượt kể cả đã bỏ vòng. Bộ cùng loại lớn hơn chặt bộ nhỏ hơn.
-- Tới trắng: tứ quý heo, sảnh rồng 13 hạng, sáu đôi, năm đôi thông. Nếu nhiều người tới trắng, ưu tiên thứ tự ghế từ người dùng. Chưa áp dụng các biến thể tới trắng khác.
-- Hết bài đầu tiên kết thúc ván: thắng +3 lần cược, thua −1 lần. Không tính phạt thối, cóng hoặc chặt riêng. Đây là lựa chọn tính điểm của bàn, không phải mọi biến thể Tiến lên.
-- Tương tác nghịch chỉ diễn hoạt, không đổi/giấu/tiết lộ bài thật ở chế độ luật chuẩn.
+Đợt này dựa trên GitHub main 42ab435. Xem docs/PROJECT_AUDIT.md, GAME_DESIGN_DOCUMENT.md, DEVELOPMENT_ROADMAP.md, QA_REPORT.md và CHANGELOG.md.
 
-## Điều khiển
-Chạm từng lá để chọn nhiều lá, chạm lại để bỏ chọn. Nút Gợi ý chọn một bộ hợp lệ. Nút Bỏ chọn xóa lựa chọn. Khi có bốn đôi thông chặt hợp lệ, chọn đủ tám lá rồi nhấn Đánh bộ đã chọn ngay cả ngoài lượt.
+## Chạy và kiểm thử
+Node 22 hoặc 24. Cài thư viện với npm install. Sao chép .env.example thành .env, cấu hình database kiểm thử riêng rồi npm start. Không đưa secrets lên Git. Chế độ Facebook cần các biến trong FACEBOOK_SETUP.md.
 
-## Mobile và tay 3D
-Dải bài cuộn ngang trên điện thoại; hỗ trợ CSS màn hình dọc/ngang, safe area và chiều cao động. Hai tay thu vào mép quạt bài, ngón cong và ngón cái đặt phía trước. Quạt bài co theo tỷ lệ màn hình và lá được chọn nâng lên.
+- npm test: 12 bộ kiểm thử đơn vị/hợp đồng; MongoDB và Meta là mock.
+- npm run check: kiểm tra cú pháp JavaScript; không phải typecheck TypeScript.
+- npm run test:simulation: 10.000 ván seeded có kiểm tra bất biến.
+- npm run vercel-build: cú pháp → test → mô phỏng → xuất 24 tài nguyên công khai.
 
-## Kiểm chứng
-Kiểm thử tự động tổ hợp, sảnh sai, chặt, tới trắng, nhiều lá, bỏ vòng và 30 ván tự động đã qua. Cú pháp JavaScript đã qua. Chưa xác nhận trực quan trên thiết bị/trình duyệt thật. Xu localStorage chỉ là điểm thử nghiệm.
+Chưa có luyện tập offline: bot cũng dùng API, tài khoản và xu server. Tiến lên cần 4 ghế; ván đầu mở bằng 3♠, chơi lại người thắng mở. Ruleset pawparty-legacy-v1 chưa tính thối/cóng. Không đổi xu ra tiền.
 
-## v6 — tương tác và online
-Tương tác đã có chọn mục tiêu và tác dụng thật. Đã thêm server.cjs dùng MongoDB, giao diện online và server-test.cjs. Xem ONLINE.md để cấu hình Atlas. Các ghi chú v5 về tương tác chỉ diễn hoạt không còn áp dụng. Chưa test kết nối MongoDB thực tế hoặc chơi nhiều thiết bị; chưa deploy online.
+## Trạng thái phát hành
+Production có kết nối MongoDB và cấu hình Facebook theo smoke test chỉ đọc ngày 2026-11-11. Đây không phải xác nhận đăng nhập Meta thật, giao dịch đồng thời hay trận nhiều thiết bị. Nhánh stabilization chưa chứng nhận production; không merge trước khi đạt điều kiện trong docs/QA_TEST_PLAN.md.
 
+docs/MODE_PROPOSALS.md và SKILL_PROPOSALS.md chỉ là thiết kế, chưa phải tính năng dùng được.

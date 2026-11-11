@@ -1,0 +1,27 @@
+# Development roadmap
+## Active cycle: stabilization
+1. Record upstream audit and current service evidence.
+2. Reproduce stale hand selection and false-positive online test, then fix.
+3. Replace exhaustive legal-move enumeration with equivalent structured generation; validate against independent exhaustive oracle.
+4. Run 10,000 seeded complete matches with conservation, valid-turn and winner checks.
+5. Fix bot/online instant-win parity; add explicit compatibility rules metadata.
+6. Publish feature branch + reviewable diff; do not merge unverified production changes.
+
+## Next priority
+- Verified rewarded-ad completion; never equate timer with watching.
+- Real Mongo replica-set integration and concurrent transactions.
+- Real Facebook login + two browser sessions + room completion.
+- Offline bot practice without auth or server coin changes.
+- Durable action receipts, room expiry/refunds, 2–4 seat readiness, AFK and server clock UI.
+- Four fair bot levels accepting only own cards and public history.
+- Strict classic/skill mode contracts and optional scoring variants.
+- Rendering lifecycle, touch layout, mobile hardware performance.
+- Internal friends, history/statistics, cosmetic progression.
+- Ranked, daily challenges, tournaments only after foundational gates.
+
+## Phases and release gate
+Phase 1 is NOT complete until a full bot and multiplayer match passes in actual test environment. Later phases follow user brief: experience → content → ecosystem → optimization → production.
+No estimated completion percentages. Each item tracks Implemented / Tested / Integrated / Staging Verified / Production Verified independently.
+
+## Cycle completed locally
+Items 1–5 of this stabilization cycle are implemented and tested; see QA_REPORT.md. Feature branch/preview is the publication step. Phase 1 remains open. Proposed mode/skill evaluations are in MODE_PROPOSALS.md and SKILL_PROPOSALS.md.

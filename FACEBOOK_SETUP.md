@@ -54,4 +54,5 @@ Các bài kiểm thử OAuth là **mock**, không thay thế Facebook App Review
 
 ### Lưu ý về chơi bot
 
-Đăng nhập Facebook được kiểm tra trước cả khi chơi bot. Tuy nhiên xu bot hiện vẫn được tính trong trình duyệt theo cơ chế v9.3; chỉ xu giao dịch online là nguồn dữ liệu có thẩm quyền trong MongoDB. Không được chuyển xu bot vào tài khoản server mà không xây dựng xác minh ván chơi phía server để tránh gian lận.
+Đăng nhập Facebook được kiểm tra trước cả khi chơi bot khi AUTH_MODE=facebook. Bản hiện tại dùng bot-game.cjs để giữ trạng thái ván và quyết toán xu trong MongoDB, dùng chung ví với online. Chế độ luyện tập offline với điểm riêng vẫn chưa được phát triển.
+
