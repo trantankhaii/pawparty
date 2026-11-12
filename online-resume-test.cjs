@@ -22,7 +22,7 @@ function start({guest=true,facebook=false,active=ROOM_ID,serverRoom=roomSnapshot
    value:'',textContent:'',hidden:false,open:false,disabled:false,onclick:null,dataset:{},children:[],
    style:{},classList:{toggle(){},remove(){},add(){}},
    addEventListener(){},setAttribute(){},
-   showModal(){this.open=true},close(){this.open=false},
+   showModal(){this.open=true},close(){this.open=false},click(){this.onclick?.()},
    append(child){this.children.push(child)},prepend(child){this.children.unshift(child)},
    replaceChildren(...children){this.children=children}
   });
