@@ -44,7 +44,10 @@ async function fetch(url, options = {}) {
   else throw new Error('Unexpected API request: ' + url);
   return { ok: true, json: async () => structuredClone(result) };
 }
+const listeners={};
 const document = {
+  hidden:false,
+  addEventListener(type,handler){listeners[type]=handler},
   querySelector: element,
   querySelectorAll() { return []; },
   createElement(tag) { return { tagName: tag, textContent: '', onclick: null, className: '',dataset:{},prepend(){} }; },
@@ -52,7 +55,7 @@ const document = {
 const timers=[];
 const rules={window:{}};vm.runInNewContext(fs.readFileSync(__dirname+'/rules.js','utf8'),rules);
 const context = {
-  document, window: {TLMN:rules.window.TLMN}, fetch, sessionStorage, localStorage, URLSearchParams,
+  document, window: {TLMN:rules.window.TLMN,addEventListener(type,handler){listeners[type]=handler}}, fetch, sessionStorage, localStorage, URLSearchParams,
   location: { protocol: 'https:', search: '', origin: 'https://pawparty.vercel.app' },
   navigator: { clipboard: { writeText: async () => {} } },
   clearTimeout() {},
@@ -80,11 +83,16 @@ vm.runInNewContext(fs.readFileSync(__dirname + '/online.js', 'utf8'), context, {
   assert.equal(element('#players').children.length,3);
   assert(timers.length,'Room polling must actually start');
   room={...room,revision:2,round:1,status:'playing',players:[0,1,2,3].map(i=>({name:'P'+i})),game:{hand:[0,1,4,5,8],turn:0,last:0,top:null,first:false,counts:[5,5,5,5],events:[],tableHistory:[],used:[]}};
+  listeners.focus();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(element('#hand').children.length,5,'Refocus must refresh authoritative hand without waiting 1.2 seconds');
   await timers.pop()();
   element('#hand').children[0].onclick();
   element('#hand').children[1].onclick();
   assert.match(element('#selectionInfo').textContent,/2 lá/);
   room={...room,revision:3,game:{...room.game,hand:[0,4,5,8,16]}};
+  listeners.visibilitychange();
+  await new Promise(resolve=>setImmediate(resolve));
   await timers.pop()();
   assert.match(element('#selectionInfo').textContent,/1 lá/,'Opponent swap must remove stale selected card');
   room={...room,revision:4,status:'finished',canReady:true,game:{...room.game,winner:1}};
