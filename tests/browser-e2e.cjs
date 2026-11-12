@@ -43,6 +43,55 @@ async function getView(page,id){
   return response.json();
  },id);
 }
+// Real API state is read by each logged-in browser identity. Actions below are
+// genuine UI button clicks; rules and settlement are not patched or mocked.
+async function profileFromPage(page){
+ return page.evaluate(async()=>{
+  const token=sessionStorage.getItem('paw-online-guest-v2');
+  const response=await fetch('/api/me',{headers:{Authorization:'Bearer '+token},credentials:'same-origin'});
+  if(!response.ok)throw Error('Profile HTTP '+response.status);
+  return response.json();
+ });
+}
+async function moveFromBrowser(page,view,id){
+ await page.bringToFront();
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ const game=view.game;
+ const expected=[...game.hand].sort((a,b)=>a-b);
+ await untilPage(page,hand=>{
+  const nodes=[...document.querySelectorAll('#hand [data-card]')].map(n=>Number(n.dataset.card)).sort((a,b)=>a-b);
+  return nodes.length===hand.length&&nodes.every((n,i)=>n===hand[i])&&
+   !document.querySelector('#game').hidden;
+ },expected,30000);
+ const selection=await page.evaluate(g=>{
+  const options=window.TLMN.choices(g.hand,g.top,g.first);
+  if(options.length){
+   const cards=options[0].cards;
+   for(const card of cards){
+    const el=document.querySelector('#hand [data-card="'+card+'"]');
+    if(!el)throw Error('Missing clickable hand card '+card);
+    el.click();
+   }
+   return cards;
+  }
+  return null;
+ },game);
+ const route=selection?'#play':'#pass';
+ await untilPage(page,selector=>!document.querySelector(selector).disabled,route,12000);
+ await page.locator(route).click({force:true});
+ const old=view.revision;
+ const deadline=Date.now()+14000;
+ while(Date.now()<deadline){
+  const next=await getView(page,id);
+  if(next.revision>old){
+   assert.equal(next.revision,old+1,'One click must commit exactly one server action');
+   assert.equal(next.game?.events?.at(-1)?.actor,view.seat,'Only the active seat should move');
+   return next;
+  }
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ throw Error('UI action did not commit in time: '+JSON.stringify({seat:view.seat,cards:selection,revision:old}));
+}
 async function openPage(context,url){
  const page=await context.newPage();
  page.setDefaultTimeout(12000);
@@ -203,6 +252,58 @@ async function main(){
  assert.deepEqual((await getView(phone,id)).game.hand,phoneHand);
  assert.equal(await phone.locator('#hand [data-card]').count(),phoneHand.length);
  console.log('PASS: 4 real Chromium contexts (desktop + mobile), private hands, play and reload room recovery');
+
+ // Continue the very same online room through human-vs-human settlement, not
+ // merely a single accepted opening move. Use the real button listeners, then
+ // verify the authoritative MongoDB-backed result and currency accounting.
+ const stake=next[0].bet;
+ const initialBalances=await Promise.all(pages.map(profileFromPage));
+ assert(initialBalances.every(u=>u.coins===10000-stake),'Each player escrows one stake');
+ let current=await getView(pages[0],id),moves=0;
+ const gameDeadline=Date.now()+240000;
+ while(current.status==='playing'&&moves<200&&Date.now()<gameDeadline){
+  const actorIndex=current.game.turn;
+  const seated=await getView(pages[actorIndex],id);
+  assert.equal(seated.revision,current.revision,'Actor must use the authoritative current revision');
+  assert.equal(seated.seat,actorIndex);
+  current=await moveFromBrowser(pages[actorIndex],seated,id);
+  moves++;
+  if(moves%20===0)console.log('MATCH: '+moves+' human UI turns committed, revision '+current.revision);
+ }
+ assert.equal(current.status,'finished','Full browser match must settle within 200 UI actions');
+ const winner=current.game.winner;
+ assert(Number.isInteger(winner)&&winner>=0&&winner<4,'Winner seat must be valid');
+ assert.equal(current.game.hand.length,0,'Winner has emptied their private hand');
+ const afterBalances=await Promise.all(pages.map(profileFromPage));
+ for(let i=0;i<4;i++){
+  assert.equal(afterBalances[i].coins,10000-stake+(i===winner?4*stake:0),
+   'Real MongoDB credits the winner exactly once and charges each stake once');
+ }
+ const finishDb=await inspector.db(name).collection('rooms').findOne({_id:id});
+ assert.equal(finishDb.status,'finished');
+ assert.equal(finishDb.game.winner,winner);
+ assert.equal(finishDb.previousWinner,finishDb.players[winner].id);
+ assert.equal(finishDb.rematch,true);
+ for(let i=0;i<4;i++){
+  const player=pages[i];
+  await player.bringToFront();
+  await player.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await untilPage(player,()=>!document.querySelector('#onlineReady').hidden,null,30000);
+  await player.locator('#onlineReady').click({force:true});
+  await untilPage(player,()=>document.querySelector('#onlineReady').disabled ||
+   document.querySelector('#game')?.classList.contains('online-idle')===false,null,12000);
+ }
+ const newRound=await getView(pages[0],id);
+ assert.equal(newRound.status,'playing','All-ready must actually launch the next round');
+ assert.equal(newRound.round,current.round+1,'Rematch must increment round number');
+ assert.equal(newRound.game.turn,winner,'Previous winner opens the rematch');
+ const rematchBalances=await Promise.all(pages.map(profileFromPage));
+ for(let i=0;i<4;i++){
+  assert.equal(rematchBalances[i].coins,afterBalances[i].coins-stake,
+   'Rematch escrow must debit one stake per player');
+ }
+ console.log('PASS: 4 browser-human UI match '+moves+' actions, winner settlement, one wallet reward, all-ready rematch and escrow');
+
 }
 (async()=>{
  try{await main()}catch(e){console.error('FAIL: Chromium end-to-end',e);process.exitCode=1}
