@@ -12,7 +12,7 @@ The previous online.js rendered hand cards with per-card click handlers and had 
 - [ ] Confirm latest GitHub Actions Node 22/24 and mobile Chromium regression results.
 - [ ] Real-device Android/iOS touch precision, scrolling behavior, rapid tapping and rotation.
 - [ ] Add swipe-up-to-play only after robust rollback, gesture conflict handling and valid combo preview.
-- [ ] Add hand card node reconciliation to avoid full DOM replacement on every poll.
+- [x] Added hand card node reconciliation: unchanged hands retain the same DOM card nodes during polling; browser test checks node identity. Latest CI verification pending.
 - [ ] Inspect all Thần bài skill selection interactions and event-to-animation timing.
 
 No production release until the acceptance gates are satisfied.

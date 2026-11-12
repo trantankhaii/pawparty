@@ -59,3 +59,5 @@ Chromium E2E on GitHub Actions run 43154856215 passed four isolated UI/network c
 
 ## V2 interaction audit — 2026-11-12
 Found online.js selected hand cards only with individual onclick handlers and replaced all hand DOM nodes on every room poll. This made sweep selection unsupported and risked gesture disruption. Implemented pointer-based tap/multi-card swipe without rebuilding during the gesture, while preserving authoritative server validation. Remaining weakness: full DOM hand reconciliation on each poll, which must be fixed and tested before high-frequency input or animation claims. Existing Playwright E2E stubs scene.js, so no physical 3D animation proof exists.
+
+V2 follow-up: hand DOM reconciliation implemented (commit 5b0171f); verify latest CI before marking green. The remaining risk is actual touch gestures under browser scroll, overlay and orientation changes on physical devices.

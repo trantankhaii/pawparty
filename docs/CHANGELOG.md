@@ -53,3 +53,5 @@
 - Suppress synthesized click after pointerup to prevent double toggle; keep mouse/keyboard click controls and server-authoritative gameplay unchanged.
 - Add mobile CSS touch-action rules and Chromium mobile UI regression; bump script cache versions.
 - New V2 design/technical documents for gameplay, animation, lobby and 12 candidate game modes plus five original mechanics. These are **not shipped modes**.
+
+- V2 follow-up: reconcile unchanged online hand nodes instead of destroying/recreating every 1.2s; retain touch targets and selection state. Browser regression verifies card DOM identity after polling.

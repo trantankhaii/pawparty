@@ -59,3 +59,5 @@ Preview at commit 6c70e87: Vercel READY, health 200 database=ready authMode=gues
 
 ## V2 Sprint 1 — touch selection implementation (2026-11-12)
 Code commit 5ee56121422f672a71adc32e8ab4c23e1072e4c5 introduced pointer-driven touch tap toggle and additive multi-card sweep. Commit 63cf7468832da413d2dfb877a82b2229fbae4a09 suppressed synthesized clicks to avoid double toggle. Mobile CSS blocks document panning during card touch, and tests/browser-e2e.cjs adds a real Chromium mobile-viewport test for tap twice, swipe across three cards, and clear. All moves remain server-authoritative. **Do not call this verified until CI 43186179161 passes Node 22 and Node 24**, and do not claim physical mobile hardware testing. Real device swipe, screen rotation and accessibility remain outstanding.
+
+V2 follow-up commit 5b0171fe962d62bd221f73daa80fff86492fa71f changes render() to preserve unchanged hand card nodes during poll, avoiding pointer-capture and focus disruption; tests/browser-e2e.cjs now asserts the first card's DOM identity after a forced focus poll. CI acceptance run 43186519710 pending; physical-device validation not performed.
