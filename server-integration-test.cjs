@@ -291,6 +291,24 @@ async function main(){
   assert.equal(authConfig.status,200);
   assert.equal(authConfig.data.required,true);
   console.log('PASS: Facebook-only backend blocks anonymous registration, game, profile, inventory and shop');
+  // A production deployment with a missing AUTH_MODE must never reopen guest access.
+  const accountCount=maps.users.size;
+  process.env.VERCEL_ENV='production';
+  process.env.AUTH_MODE='guest';
+  delete require.cache[require.resolve('./server.cjs')];
+  Module.prototype.require=function(id){return id==='mongodb'?{MongoClient}:prev.apply(this,arguments)};
+  const lockedProductionHandler=require('./server.cjs');
+  Module.prototype.require=prev;
+  let lockedStatus=0,lockedText='';
+  await lockedProductionHandler(
+    {method:'POST',url:'/api/register',headers:{host:'localhost'},socket:{remoteAddress:'127.0.0.1'},body:{name:'Guest bypass'}},
+    {writeHead(code){lockedStatus=code},end(data){lockedText=data||''},setHeader(){}}
+  );
+  assert.equal(lockedStatus,503);
+  assert.match(JSON.parse(lockedText).error,/Facebook/);
+  assert.equal(maps.users.size,accountCount);
+  delete process.env.VERCEL_ENV;
+  console.log('PASS: production fails closed when Facebook auth mode is missing');
   process.env.AUTH_MODE='guest';
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
