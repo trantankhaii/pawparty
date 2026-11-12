@@ -23,4 +23,7 @@ docs/MODE_PROPOSALS.md và SKILL_PROPOSALS.md chỉ là thiết kế, chưa ph�
 GitHub Actions chạy trên Node.js 22/24, tự tạo một MongoDB 7 replica set cục bộ và thực hiện real-mongo-test.cjs. Kiểm thử bao gồm tranh ghế thứ tư, đánh trùng lượt, ván 4 người hoàn chỉnh, lấy lại phòng qua API, tái đấu và giao dịch xu đồng thời. Bản thử nghiệm vẫn chưa thay thế việc chơi bằng bốn trình duyệt thật với Facebook Login.
 
 ## Khôi phục phòng sau tải lại trang
-Khi đang ở một phòng Tiến Lên, người chơi có thể tải lại trang; client thử lấy phòng đang hoạt động từ phiên đăng nhập hiện có để trở lại bàn. Liên kết mời và các chế độ chơi bàn phụ giữ luồng riêng. Phần này có kiểm thử DOM/HTTP giả lập thành công, nhưng chưa được xác nhận qua Facebook OAuth thật và trình duyệt nhiều thiết bị.
+Khi đang ở một phòng Tiến Lên, người chơi có thể tải lại trang; client thử lấy phòng đang hoạt động từ phiên đăng nhập hiện có để trở lại bàn. Liên kết mời trùng phòng hiện tại cũng được khôi phục; liên kết tới phòng khác và các chế độ bàn phụ giữ luồng riêng. Đã vượt kiểm thử Chromium với bốn phiên trình duyệt và MongoDB cục bộ, gồm một giao diện mobile giả lập; chưa xác nhận Facebook OAuth thật hoặc điện thoại vật lý.
+
+## Kiểm thử trình duyệt
+GitHub Actions run 43154856215 đã chạy thành công Playwright Chromium: bốn phiên độc lập, tạo/vào phòng online, đánh bài, đồng bộ trạng thái và reload phòng trên desktop cùng mobile emulation. Bài này cô lập phần dựng cảnh 3D để đo riêng luồng UI/multiplayer. Trước khi phát hành vẫn cần kiểm thử WebGL trên điện thoại thật, Meta Login với tài khoản thật và Atlas staging khi mất kết nối.

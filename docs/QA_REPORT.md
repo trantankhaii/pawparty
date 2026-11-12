@@ -29,5 +29,15 @@ Final local gate passed: 50 JavaScript modules syntax-checked, 12 suites passed,
 - New online-resume-test.cjs passes on Node.js 22 and 24: guest-token and Facebook-cookie-style API calls, waiting/playing/finished room rendering, room controls, no guest registration, no create-room request, anonymous/no-active handling, invite precedence and single-flight race prevention.
 - GitHub Actions run 43148448566: SUCCESS on Node 22 and Node 24, 13 unit/contract suites, full build, 10,000 seeded game simulations and real local MongoDB transaction integration.
 - Preview for commit eb0bea55bb8227b3ddaa15460dd99e15adf6fbeb: Vercel READY; health 200 database ready, authMode guest; auth config required=false configured=false. Production read-only health: authMode facebook and database ready.
-- Test fixture uses a simulated DOM and authenticated HTTP responses; actual page reload, cookie behavior in Chrome/Safari, four real clients and Meta OAuth remain **not verified**. Do not confuse mocked browser controls with an end-to-end device test.
+- Test fixture uses a simulated DOM and authenticated HTTP responses; at that earlier stage, page reload and multi-browser flow were **not yet verified**; see the new Chromium run below. Do not confuse mocked browser controls with an end-to-end device test.
 - No production deployment was requested or performed.
+
+
+## 2026-11-12 — browser UI, multiplayer and reload verification
+**GitHub Actions run 43154856215 — PASSED on Node.js 22 and 24.** Commit 378caa55365f7cff7f898538edc4707f5de35cc4.
+- 13 unit/contract test suites, syntax and build gate, 10,000 seeded Tiến Lên simulations and a genuine local MongoDB 7 replica-set integration test passed.
+- A Playwright Chromium 1.65.0 E2E created four isolated browser contexts, including one mobile viewport/touch emulation. Clients used the actual JavaScript UI, Node HTTP server and MongoDB driver on an isolated randomized local test database.
+- Tests covered real UI room creation and joins, per-player hidden hands, consistent authoritative game revision, selection and play of the opening 3-spades, restoration of the owner's session after desktop reload, and restoration of the invited player's session after mobile-emulated reload without a new guest registration.
+- The invitation bug was real: a page opened with ?room=ROOM previously skipped auto-resume even when ROOM was the session's active room. The corrected logic resumes the same active room while leaving invitations to different rooms untouched. Focus/visibility event handlers also refresh stale room state and de-duplicate overlapping poll requests.
+- **Scope limit:** GPU scene.js is isolated with a no-op renderer **only inside this browser test** to exercise UI/network/state without four simultaneous WebGL scenes overwhelming the CI runner. The 3D/game WebGL experience, actual Android/iOS phones, network fault injection, real Meta OAuth, real staging Atlas failover and production feature release remain unverified.
+- Smoke: preview deployment for this commit READY, /api/health HTTP 200 with database=ready, authMode=guest, /api/auth/config required=false configured=false. Production read-only /api/health HTTP 200 with authMode=facebook. No production writes or promotions.

@@ -52,3 +52,6 @@ Stale-selection, bot rematch instant wins, false-positive DOM fixture, skill rec
 
 ## Reload recovery addendum — 2026-11-12
 The online.js in-memory room was null after a reload despite the persisted guest token or existing Facebook cookie. The authoritative MongoDB room could already be fetched from /api/me.active plus /api/room. The stabilization branch now restores it automatically when appropriate. A dedicated DOM contract test passed in CI; no physical device or Meta OAuth browser proof yet. PR #9 independently proposed a similar fix, so avoid merging two copies without reviewing overlap.
+
+## Browser stabilization verification — 2026-11-12
+Chromium E2E on GitHub Actions run 43154856215 passed four isolated UI/network clients including mobile viewport emulation. Both owner reload and same-room invite reload rejoined the authoritative room. Previously, the invite query parameter blocked restoration; that root cause was corrected. Background-tab focus now triggers a refresh of the room snapshot without polling duplication. GPU rendering was substituted only for the browser UI E2E; actual phone WebGL performance and staging Meta OAuth remain unverified.

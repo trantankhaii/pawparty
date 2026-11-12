@@ -11,3 +11,6 @@ Run real-mongo-test.cjs only with a disposable localhost replica-set on port 270
 
 ## Browser restore gate
 Automated online-resume-test.cjs covers room-state restoration on a simulated DOM, session handling, correct waiting/playing/finished views and invitation precedence. Before release, exercise Playwright or real Chrome sessions with a configured isolated Facebook staging environment: create/join a four-player room, refresh one participant, verify identical revision and secret hand, advance turns, disconnect/reconnect, leave/rematch, and confirm no new accounts or duplicate wagers. Record actual environment, steps and logs.
+
+## Browser UI E2E now in CI
+Node 24 CI provisions Playwright Chromium and runs tests/browser-e2e.cjs against local HTTP server and disposable MongoDB. It tests four independent browser identities (one touch/mobile viewport emulation), room creation/join, private card access, first card play, same-revision server snapshots and reload restoration of desktop owner and mobile invited player. Only GPU scene.js is stubbed for test isolation; game logic, HTTP and MongoDB remain real. Passing run: 43154856215. Additional release gates: Meta OAuth real callback, independent physical devices with WebGL, complete match/rematch UI, drop/reconnect, server restart, Atlas failover and load/FPS/RAM measurement.

@@ -14,3 +14,6 @@ Local snapshot based on remote 42ab435. Publish changed files onto remote base t
 
 ## Observed environments on 2026-11-12
 Production /api/health reports database ready with Facebook auth. The latest preview reports guest auth with Facebook unconfigured and a separately named preview database. Vercel READY is not proof of Facebook end-to-end behavior. Production fails startup if AUTH_MODE is not facebook.
+
+## Browser lifecycle and verification
+Legacy-room client stores transient UI state in online.js. On boot it reads the authenticated server profile's active room and latest room snapshot, including when the URL's invite points at that same active room. A different invite and extra-table session retain precedence. Visibility/focus events trigger server resynchronization; poll requests are single-flight per session epoch. Playwright CI exercises four actual browser UI contexts plus local MongoDB/HTTP. To avoid oversubscribing CI with four WebGL scenes, scene.js is stubbed only inside this E2E, so WebGL/mobile hardware validation remains a separate gate.

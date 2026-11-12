@@ -26,3 +26,10 @@
 - Preserve explicit invite URLs and extra-table sessions; reject duplicate concurrent restore attempts.
 - Added independent online-resume-test.cjs for guest and Facebook cookie behavior, rendering, anonymous session, invite precedence and race protection.
 - Updated browser script version to avoid cached old online.js. CI run 43148448566 passed Node 22/24 with 13 suites and all MongoDB/simulation gates.
+
+### 2026-11-12 — multi-client browser validation (unreleased)
+- Refreshed the authoritative room on window focus / visibility return, guarding overlapping polling for the same room epoch.
+- Fixed lost-room-after-reload when the player originally joined via an invitation URL. Identical active-room invites restore; different-room invites preserve intent.
+- Added regression tests for focus, visibility and same/different invite URLs; bumped online.js cache version.
+- Added Playwright Chromium desktop/mobile-emulation UI + network E2E backed by isolated MongoDB. Real UI creates/joins a 4-seat room, plays a card and restores both owner and invited participant after reload. GPU rendering is isolated in this test only.
+- Node 22 and 24 CI passed run 43154856215; 13 suites, 10,000 simulations and real-driver Mongo concurrency tests also passed. No production release.
