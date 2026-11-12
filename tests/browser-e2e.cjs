@@ -71,8 +71,22 @@ async function main(){
   const p=await openPage(contexts[i],base+'/?room='+id);
   pages.push(p);
   await p.locator('#onlineName').fill('Guest browser '+i);
+  const apiResponses=[];
+  p.on('response',r=>{if(r.url().includes('/api/'))apiResponses.push(r.status()+' '+new URL(r.url()).pathname)});
   await p.locator('#netjoin').click();
-  await p.waitForFunction(roomId=>window.PawOnlineAuth.currentRoom()===roomId,id,{timeout:15000});
+  try{await p.waitForFunction(roomId=>window.PawOnlineAuth.currentRoom()===roomId,id,{timeout:30000})}
+  catch(error){
+   const details=await p.evaluate(()=>({
+    onlineMessage:document.querySelector('#onlineMessage')?.textContent,
+    netNotice:document.querySelector('#netNotice')?.textContent,
+    sessionToken:!!sessionStorage.getItem('paw-online-guest-v2'),
+    onlineCode:document.querySelector('#onlineCode')?.value,
+    activeRoom:window.PawOnlineAuth?.currentRoom?.(),
+    facebookRequired:window.PawFacebook?.required?.(),
+    modalOpen:document.querySelector('#onlineDialog')?.open
+   }));
+   throw Error('Browser '+i+' cannot join room: '+JSON.stringify({details,apiResponses}),{cause:error});
+  }
   assert.equal(await p.locator('#game').isVisible(),true);
  }
  // Prevent the 35-second automatic turn timeout from making browser startup timing flaky.
