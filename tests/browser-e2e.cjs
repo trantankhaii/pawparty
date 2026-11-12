@@ -47,7 +47,7 @@ async function main(){
  for(const stream of [server.stdout,server.stderr])stream.on('data',c=>{logs=(logs+c.toString()).slice(-3000)});
  await waitForServer();
  browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
- const contexts=[],pages=[];
+ const contexts=[],pages=[],roomRequests=[];
  for(let i=0;i<4;i++){
   const context=await browser.newContext(i===1?{
    viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2
@@ -99,7 +99,11 @@ async function main(){
  await inspector.db(name).collection('rooms').updateOne({_id:id},{$set:{deadline:Date.now()+120000}});
  for(let i=0;i<pages.length;i++){
   const p=pages[i];
+  p.on('response',r=>{if(new URL(r.url()).pathname==='/api/room')roomRequests.push({seat:i,status:r.status()})});
   await p.bringToFront();
+  // Headless windows in independent contexts do not reliably dispatch native focus.
+  // Explicitly exercise Paw Party's real focus handler after switching to this tab.
+  await p.evaluate(()=>window.dispatchEvent(new Event('focus')));
   try{await p.waitForFunction(()=>document.querySelector('#hand')?.children.length===13,null,{polling:100,timeout:12000})}
   catch(error){
    const ui=await p.evaluate(()=>({
@@ -109,10 +113,13 @@ async function main(){
     netNotice:document.querySelector('#netNotice')?.textContent,
     onlineMessage:document.querySelector('#onlineMessage')?.textContent,
     readyVisible:!document.querySelector('#onlineReady')?.hidden,
-    pageHasGame:!document.querySelector('#game')?.hidden
+    pageHasGame:!document.querySelector('#game')?.hidden,
+    hidden:document.hidden,hasFocus:document.hasFocus(),
+    sessionToken:!!sessionStorage.getItem('paw-online-guest-v2'),
+    handlersLoaded:!!window.PawOnlineAuth
    }));
    const state=await getView(p,id).then(v=>({status:v.status,revision:v.revision,handCount:v.game?.hand?.length,counts:v.game?.counts})).catch(e=>({error:e.message}));
-   throw Error('Browser '+i+' hand not synchronized: '+JSON.stringify({ui,state}),{cause:error});
+   throw Error('Browser '+i+' hand not synchronized: '+JSON.stringify({ui,state,roomRequests:roomRequests.slice(-20)}),{cause:error});
   }
  }
  const views=await Promise.all(pages.map(p=>getView(p,id)));
