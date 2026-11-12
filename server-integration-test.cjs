@@ -64,6 +64,10 @@ process.env.MONGODB_URI='mongodb://mockhost:27017';
 process.env.MONGODB_DB_NAME='pawparty_integration_test';
 // Integration fixtures explicitly run guest-mode transactions regardless of deploy-time AUTH_MODE.
 process.env.AUTH_MODE='guest';
+// The mocked integration server is deliberately not a production deployment.
+// Vercel sets VERCEL_ENV=production during build, but this isolated test fixture
+// must exercise guest mode without weakening the real server production guard.
+process.env.VERCEL_ENV='';
 const prev=Module.prototype.require;
 Module.prototype.require=function(id){return id==='mongodb'?{MongoClient}:prev.apply(this,arguments)};
 const G=require('./game.cjs');const initialDeal=G.deal;G.deal=(starter)=>{let game;do{game=initialDeal(starter)}while(game.hands.some(hand=>G.R.instant(hand)));return game};
