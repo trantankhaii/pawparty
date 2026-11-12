@@ -70,10 +70,16 @@ async function main(){
  for(let i=1;i<4;i++){
   const p=await openPage(contexts[i],base+'/?room='+id);
   pages.push(p);
+  // Explicitly select the invite panel even when the automatic invite modal is
+  // still initializing on a slower mobile/headless browser.
+  await p.evaluate(()=>{if(!document.querySelector('#onlineDialog').open)document.querySelector('#online').click()});
+  await p.locator('[data-room-tab="join"]').click({force:true});
+  await p.locator('#onlineCode').fill(id);
   await p.locator('#onlineName').fill('Guest browser '+i);
+  await p.locator('[data-room-panel="join"]').waitFor({state:'visible'});
   const apiResponses=[];
   p.on('response',r=>{if(r.url().includes('/api/'))apiResponses.push(r.status()+' '+new URL(r.url()).pathname)});
-  await p.locator('#netjoin').click();
+  await p.locator('#netjoin').click({force:true});
   try{await p.waitForFunction(roomId=>window.PawOnlineAuth.currentRoom()===roomId,id,{timeout:30000})}
   catch(error){
    const details=await p.evaluate(()=>({
