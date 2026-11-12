@@ -103,6 +103,49 @@ async function main() {
     assert.equal(new Set([...after.game.hands.flat(), ...after.game.discard]).size, 52);
     console.log('PASS: real MongoDB simultaneous play, revision conflict and 52-card conservation');
 
+    // A complete four-human match over the real HTTP handler, including a
+    // second device-style room fetch after losing client in-memory state.
+    const refreshedProfile = await ok('GET', '/api/me', undefined, tokens[0]);
+    assert.equal(refreshedProfile.active, id);
+    const resumed = await ok('GET', '/api/room?id=' + id, undefined, tokens[0]);
+    assert.equal(resumed.id, id);
+    assert.equal(resumed.revision, after.revision);
+    let live = after, turns = 1;
+    while (live.status === 'playing' && turns < 500) {
+      const seat = live.game.turn;
+      const playerIndex = Number(live.players[seat].name.slice('Player'.length));
+      const view = await ok('GET', '/api/room?id=' + id, undefined, tokens[playerIndex]);
+      const options = G.R.choices(view.game.hand, view.game.top, view.game.first);
+      const selected = options[0]?.cards ?? null;
+      await ok('POST', '/api/play', {id, revision:view.revision, cards:selected}, tokens[playerIndex]);
+      live = await db.collection('rooms').findOne({_id:id});
+      const allCards = [...live.game.hands.flat(), ...live.game.discard];
+      assert.equal(allCards.length, 52);
+      assert.equal(new Set(allCards).size, 52);
+      turns++;
+    }
+    assert(turns < 500, 'Real server game must terminate');
+    assert.equal(live.status, 'finished');
+    assert.equal(live.game.hands[live.game.winner].length, 0);
+    const winningName = live.players[live.game.winner].name;
+    for (const player of live.players) {
+      const saved = await db.collection('users').findOne({_id:player.id});
+      assert.equal(saved.coins, player.name === winningName ? 10300 : 9900,
+        'Winner must collect the pot exactly once');
+    }
+    const completedRound = live.round;
+    for (const player of live.players) {
+      const playerIndex = Number(player.name.slice('Player'.length));
+      await ok('POST', '/api/ready', {id, round:completedRound}, tokens[playerIndex]);
+    }
+    const rematch = await db.collection('rooms').findOne({_id:id});
+    assert.equal(rematch.status, 'playing');
+    assert.equal(rematch.round, completedRound + 1);
+    assert.equal(rematch.players[rematch.game.turn].id, live.players[live.game.winner].id,
+      'Previous winner must open the rematch');
+    assert.equal(rematch.game.hands.flat().length, 52);
+    console.log('PASS: full real-Mongo online match, authenticated recovery, wallet settlement and rematch');
+
     const txKey = 'real-mongo-duplicate-purchase';
     const purchase = {type:'skill',itemId:'peek_cards',idempotencyKey:txKey};
     const purchases = await Promise.all([
