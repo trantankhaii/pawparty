@@ -148,6 +148,9 @@ window.PawScene = (() => {
         m.userData.cardId=id;
         m.userData.baseX=(i-(handCards.length-1)/2)*.27;
         m.userData.baseY=-Math.abs(i-(handCards.length-1)/2)*.006;
+        // X is static in the frame loop; update it on reorder/hand changes.
+        m.position.x=m.userData.baseX;
+        if(!previous.has(id))m.position.y=m.userData.baseY;
         m.rotation.z=-(i-(handCards.length-1)/2)*.011;
         fan.add(m);cards3d.push(m);
       });
