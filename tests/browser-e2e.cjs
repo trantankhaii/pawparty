@@ -99,14 +99,29 @@ async function openPage(context,url){
  await untilPage(page,()=>!!window.PawOnlineAuth&&!!window.PawRooms,null,30000);
  return page;
 }
-async function main(){
- await inspector.connect();
+function startAppServer(){
  server=spawn(process.execPath,['server.cjs'],{
   cwd:path.join(__dirname,'..'),env:{...process.env,AUTH_MODE:'guest',MONGODB_DB_NAME:name,PORT:'3197',
    VERCEL_ENV:'',NODE_OPTIONS:'--require '+path.join(__dirname,'browser-deal-preload.cjs')},
   stdio:['ignore','pipe','pipe']
  });
  for(const stream of [server.stdout,server.stderr])stream.on('data',c=>{logs=(logs+c.toString()).slice(-3000)});
+}
+async function restartAppServer(){
+ const previous=server;
+ const exited=new Promise(resolve=>previous.once('exit',resolve));
+ if(!previous.kill())throw Error('Could not terminate temporary CI server');
+ await Promise.race([
+  exited,
+  new Promise((_,reject)=>setTimeout(()=>reject(Error('Temporary CI server did not exit')),5000))
+ ]);
+ logs='';
+ startAppServer();
+ await waitForServer();
+}
+async function main(){
+ await inspector.connect();
+ startAppServer();
  await waitForServer();
  browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
  const contexts=[],pages=[],roomRequests=[];
@@ -273,6 +288,26 @@ async function main(){
  assert.equal(regained.game.turn,movedWhileOffline.game.turn);
  assert.equal(await dropped.evaluate(()=>window.PawOnlineAuth.currentRoom()),id);
  console.log('PASS: true Chromium offline/online recovery while another human UI turn commits');
+
+ // Reboot the actual Node HTTP process (not just reload a browser). Four browser
+ // identities, confidential hands, match revision and escrow must survive.
+ const beforeRestart=await Promise.all(pages.map(p=>getView(p,id)));
+ await restartAppServer();
+ const afterRestart=await Promise.all(pages.map(p=>getView(p,id)));
+ for(let i=0;i<4;i++){
+  assert.equal(afterRestart[i].id,id);
+  assert.equal(afterRestart[i].seat,i);
+  assert.equal(afterRestart[i].revision,beforeRestart[i].revision,'Process restart must not reset room state');
+  assert.deepEqual(afterRestart[i].game.hand,beforeRestart[i].game.hand);
+  assert.deepEqual(afterRestart[i].game.counts,beforeRestart[i].game.counts);
+  assert.deepEqual(afterRestart[i].game.top,beforeRestart[i].game.top);
+  assert.equal(afterRestart[i].game.hands,undefined,'Restart must not leak private hands');
+ }
+ const turnAfterRestart=afterRestart[0].game.turn;
+ const restartedMove=await moveFromBrowser(pages[turnAfterRestart],afterRestart[turnAfterRestart],id);
+ assert.equal(restartedMove.revision,afterRestart[0].revision+1);
+ assert.equal(restartedMove.status,'playing');
+ console.log('PASS: Node HTTP process restart preserves four authenticated browser seats, secret hands and live gameplay');
 
  console.log('PASS: 4 real Chromium contexts (desktop + mobile), private hands, play and reload room recovery');
 
