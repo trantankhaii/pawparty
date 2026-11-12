@@ -251,6 +251,29 @@ async function main(){
  await untilPage(phone,roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,40000);
  assert.deepEqual((await getView(phone,id)).game.hand,phoneHand);
  assert.equal(await phone.locator('#hand [data-card]').count(),phoneHand.length);
+ // Drop network to an inactive-seat Chromium context. Another player
+ // continues playing through the real UI, and the dropped browser must sync.
+ const offlineSeat=(next[0].game.turn+2)%4;
+ const dropped=pages[offlineSeat];
+ await contexts[offlineSeat].setOffline(true);
+ await dropped.bringToFront();
+ await dropped.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await untilPage(dropped,()=>document.querySelector('#netNotice')?.textContent?.includes('đang thử kết nối lại'),null,20000);
+ const activeSeat=next[0].game.turn;
+ assert.notEqual(activeSeat,offlineSeat,'Disconnect a player who is not on turn');
+ const beforePeer=await getView(pages[activeSeat],id);
+ const movedWhileOffline=await moveFromBrowser(pages[activeSeat],beforePeer,id);
+ assert.equal(movedWhileOffline.revision,beforePeer.revision+1);
+ await contexts[offlineSeat].setOffline(false);
+ await dropped.bringToFront();
+ await dropped.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await untilPage(dropped,()=>document.querySelector('#netNotice')?.textContent?.includes('Kết nối đã được khôi phục'),null,30000);
+ const regained=await getView(dropped,id);
+ assert.equal(regained.revision,movedWhileOffline.revision,'Recovered browser must receive latest authoritative revision');
+ assert.equal(regained.game.turn,movedWhileOffline.game.turn);
+ assert.equal(await dropped.evaluate(()=>window.PawOnlineAuth.currentRoom()),id);
+ console.log('PASS: true Chromium offline/online recovery while another human UI turn commits');
+
  console.log('PASS: 4 real Chromium contexts (desktop + mobile), private hands, play and reload room recovery');
 
  // Continue the very same online room through human-vs-human settlement, not

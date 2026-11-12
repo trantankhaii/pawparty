@@ -1,5 +1,5 @@
 (() => {
-const $=s=>document.querySelector(s);let token='',room=null,timer=null,busy=false,seen=0,chosen=[],target=1,saved=null,pollEpoch=0,inFlightPoll=null;
+const $=s=>document.querySelector(s);let token='',room=null,timer=null,busy=false,seen=0,chosen=[],target=1,saved=null,pollEpoch=0,inFlightPoll=null,reconnectNotice=false;
 const sessionKey='paw-online-guest-v2';
 try{token=sessionStorage.getItem(sessionKey)||'';localStorage.removeItem('paw-online-token')}catch{}
 const say=s=>{$('#onlineMessage').textContent=s};
@@ -41,8 +41,8 @@ function updateRoom(v){
  if(v.round!==room.round){seen=0;chosen=[];window.PawScene?.resetTable();window.PawEffects?.reset();if(v.status==='playing')window.PawAudio?.sfx('shuffle');}
  room=v;
 }
-function enter(v){window.PawEffects?.reset();clearTimeout(timer);pollEpoch++;room=v;seen=v.game?.events?.at(-1)?.id||0;chosen=[];target=(v.seat+1)%4;window.PawScene?.resetTable();window.PawScene?.highlight(null);window.PawScene?.setOnTarget(seat=>{if(room?.status!=='playing'||!room.players[seat])return;target=seat;window.PawScene?.highlight(seat);if(window.PawGodCards?.targetTap(seat))return;render()});window.PawScene?.setOnSelect(id=>{if(room?.status!=='playing'||!room.game?.hand?.includes(id))return;chosen=chosen.includes(id)?chosen.filter(c=>c!==id):[...chosen,id];window.PawAudio?.sfx('select');render()});window.PawUI?.closeMenu();window.PawAudio?.sfx('shuffle');saved={};for(const id of ['play','pass','hint','sort','clear','leave','again','home','invite'])saved[id]=$('#'+id).onclick;$('#play').onclick=()=>command('play',{cards:[...chosen]});$('#pass').onclick=()=>command('play',{cards:null});$('#clear').onclick=()=>{chosen=[];render()};$('#hint').onclick=()=>{if(!room.game)return;chosen=window.TLMN.choices(room.game.hand,room.game.top,room.game.first)[0]?.cards||[];render()};$('#sort').onclick=()=>{room.game?.hand.sort((a,b)=>a-b);render()};$('#invite').onclick=()=>{const link=location.origin+'/?room='+room.id;$('#netNotice').textContent='Mã phòng: '+room.id+' · '+link;navigator.clipboard?.writeText(link).catch(()=>{})};$('#leave').onclick=leave;$('#home').onclick=leave;$('#again').onclick=leave;$('#target').onchange=()=>{target=Number($('#target').value);render()};window.PawRooms?.close();$('#onlineDialog').close();$('#lobby').hidden=true;$('#game').hidden=false;$('#end').close();$('#netNotice').hidden=false;render();window.PawScene?.init($('#scene')).then(()=>window.PawScene.sync(room.game?.hand||[])).catch(()=>{});poll(pollEpoch);}
-function resetRoom(message){pollEpoch++;clearTimeout(timer);timer=null;room=null;chosen=[];$('#onlineReady').hidden=true;$('#game').classList.remove('online-round-ended','online-idle');if(saved){for(const id of ['play','pass','hint','sort','clear','leave','again','home','invite'])$('#'+id).onclick=saved[id];$('#target').onchange=window.localTargetChange;saved=null;}$('#game').hidden=true;$('#lobby').hidden=false;$('#netNotice').hidden=true;$('#end').close();window.PawScene?.setOnSelect(null);window.PawScene?.setOnTarget(null);window.PawScene?.highlight(null);window.PawScene?.resetTable();window.PawUI?.closeMenu();window.PawGodCards?.close?.();if(message){say(message);if(!$('#onlineDialog').open)$('#onlineDialog').showModal();window.PawRooms?.open()}}
+function enter(v){reconnectNotice=false;window.PawEffects?.reset();clearTimeout(timer);pollEpoch++;room=v;seen=v.game?.events?.at(-1)?.id||0;chosen=[];target=(v.seat+1)%4;window.PawScene?.resetTable();window.PawScene?.highlight(null);window.PawScene?.setOnTarget(seat=>{if(room?.status!=='playing'||!room.players[seat])return;target=seat;window.PawScene?.highlight(seat);if(window.PawGodCards?.targetTap(seat))return;render()});window.PawScene?.setOnSelect(id=>{if(room?.status!=='playing'||!room.game?.hand?.includes(id))return;chosen=chosen.includes(id)?chosen.filter(c=>c!==id):[...chosen,id];window.PawAudio?.sfx('select');render()});window.PawUI?.closeMenu();window.PawAudio?.sfx('shuffle');saved={};for(const id of ['play','pass','hint','sort','clear','leave','again','home','invite'])saved[id]=$('#'+id).onclick;$('#play').onclick=()=>command('play',{cards:[...chosen]});$('#pass').onclick=()=>command('play',{cards:null});$('#clear').onclick=()=>{chosen=[];render()};$('#hint').onclick=()=>{if(!room.game)return;chosen=window.TLMN.choices(room.game.hand,room.game.top,room.game.first)[0]?.cards||[];render()};$('#sort').onclick=()=>{room.game?.hand.sort((a,b)=>a-b);render()};$('#invite').onclick=()=>{const link=location.origin+'/?room='+room.id;$('#netNotice').textContent='Mã phòng: '+room.id+' · '+link;navigator.clipboard?.writeText(link).catch(()=>{})};$('#leave').onclick=leave;$('#home').onclick=leave;$('#again').onclick=leave;$('#target').onchange=()=>{target=Number($('#target').value);render()};window.PawRooms?.close();$('#onlineDialog').close();$('#lobby').hidden=true;$('#game').hidden=false;$('#end').close();$('#netNotice').hidden=false;render();window.PawScene?.init($('#scene')).then(()=>window.PawScene.sync(room.game?.hand||[])).catch(()=>{});poll(pollEpoch);}
+function resetRoom(message){reconnectNotice=false;pollEpoch++;clearTimeout(timer);timer=null;room=null;chosen=[];$('#onlineReady').hidden=true;$('#game').classList.remove('online-round-ended','online-idle');if(saved){for(const id of ['play','pass','hint','sort','clear','leave','again','home','invite'])$('#'+id).onclick=saved[id];$('#target').onchange=window.localTargetChange;saved=null;}$('#game').hidden=true;$('#lobby').hidden=false;$('#netNotice').hidden=true;$('#end').close();window.PawScene?.setOnSelect(null);window.PawScene?.setOnTarget(null);window.PawScene?.highlight(null);window.PawScene?.resetTable();window.PawUI?.closeMenu();window.PawGodCards?.close?.();if(message){say(message);if(!$('#onlineDialog').open)$('#onlineDialog').showModal();window.PawRooms?.open()}}
 async function poll(epoch){
  if(!room||epoch!==pollEpoch||inFlightPoll===epoch)return;
  inFlightPoll=epoch;
@@ -54,7 +54,15 @@ async function poll(epoch){
    updateRoom(v);
    render();
    const profile=await api('me');
-   if(room?.id===id&&epoch===pollEpoch)$('#coins').textContent=profile.coins.toLocaleString('vi-VN');
+   if(room?.id===id&&epoch===pollEpoch){
+    $('#coins').textContent=profile.coins.toLocaleString('vi-VN');
+    if(reconnectNotice){
+     if($('#netNotice').textContent.includes('đang thử kết nối lại')){
+      $('#netNotice').textContent='Kết nối đã được khôi phục.';
+     }
+     reconnectNotice=false;
+    }
+   }
   }
  }catch(e){
   if(!room||epoch!==pollEpoch||room.id!==id)return;
@@ -62,6 +70,7 @@ async function poll(epoch){
    resetRoom('Phiên phòng cũ không còn hợp lệ. Thiết bị này có phiên khách riêng; hãy vào phòng bằng mã mời.');
    return;
   }
+  reconnectNotice=true;
   $('#netNotice').textContent=e.message+' · đang thử kết nối lại';
  }finally{
   if(inFlightPoll===epoch)inFlightPoll=null;
@@ -78,6 +87,7 @@ function refreshVisibleRoom(){
  if(inFlightPoll!==pollEpoch)void poll(pollEpoch);
 }
 window.addEventListener?.('focus',refreshVisibleRoom);
+window.addEventListener?.('online',refreshVisibleRoom);
 document.addEventListener?.('visibilitychange',refreshVisibleRoom);
 async function command(route,payload){if(!room||busy)return;busy=true;try{const v=await api(route,{...payload,id:room.id,revision:room.revision});if(!room)return;if(v.revision>=room.revision)updateRoom(v);chosen=[];render();if(v.privateResult){const pr=v.privateResult;$('#netNotice').textContent=pr.revealedCards?'Bạn nhìn thấy: '+pr.revealedCards.map(label).join(' · '):pr.receivedCard!==undefined?'Đã đổi và nhận '+label(pr.receivedCard):pr.transformedTo!==undefined?'Đỗ Thánh: '+label(pr.transformedTo):pr.removedCard!==undefined?'Súng nước loại lá '+label(pr.removedCard):pr.cards?'Bài nhìn trộm: '+pr.cards.map(label).join(' · '):'Thần Bài đã kích hoạt'}return true}catch(e){$('#netNotice').textContent=e.message;return false}finally{busy=false}}
 async function leave(){if(busy||!room)return;busy=true;try{await api('leave',{id:room.id});resetRoom()}catch(e){if(/không ở phòng|không tìm thấy phòng/i.test(e.message))resetRoom('Bạn không còn ở phòng cũ. Hãy tham gia lại bằng mã phòng.');else $('#netNotice').textContent=e.message}finally{busy=false}}

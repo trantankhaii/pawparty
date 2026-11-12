@@ -34,8 +34,10 @@ let room = {
   players: [{ name: 'Desktop', guestId: 'abc123' }], game: null,
 };
 const calls = [];
+let offline=false;
 async function fetch(url, options = {}) {
   calls.push(String(url));
+  if(offline)throw Error('Failed to fetch');
   let result;
   if (url === '/api/register') result = { token: 'test-token' };
   else if (url === '/api/create') result = room;
@@ -86,6 +88,14 @@ vm.runInNewContext(fs.readFileSync(__dirname + '/online.js', 'utf8'), context, {
   listeners.focus();
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(element('#hand').children.length,5,'Refocus must refresh authoritative hand without waiting 1.2 seconds');
+  offline=true;
+  listeners.focus();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(element('#netNotice').textContent,/đang thử kết nối lại/,'Offline polling must show an accurate retry notice');
+  offline=false;
+  listeners.online();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(element('#netNotice').textContent,/Kết nối đã được khôi phục/,'Restored connectivity must clear stale network error');
   await timers.pop()();
   element('#hand').children[0].onclick();
   element('#hand').children[1].onclick();
