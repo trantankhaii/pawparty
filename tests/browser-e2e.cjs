@@ -123,9 +123,23 @@ async function main(){
  const ownerToken=await owner.evaluate(()=>sessionStorage.getItem('paw-online-guest-v2'));
  const beforeOwner=next[0].game.hand;
  let registerCalls=0;
+ const reloadResponses=[];
  owner.on('request',req=>{if(req.method()==='POST'&&req.url().endsWith('/api/register'))registerCalls++});
+ owner.on('response',r=>{if(r.url().includes('/api/'))reloadResponses.push(r.status()+' '+new URL(r.url()).pathname)});
  await owner.reload({waitUntil:'domcontentloaded'});
- await owner.waitForFunction(roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,{timeout:20000});
+ try{await owner.waitForFunction(roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,{timeout:15000})}
+ catch(error){
+  const details=await owner.evaluate(async()=>{
+   const token=sessionStorage.getItem('paw-online-guest-v2');
+   let me;
+   try{const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+token}});const j=await r.json();me={status:r.status,active:j.active,error:j.error}}catch(e){me={error:e.message}}
+   const before=window.PawOnlineAuth?.currentRoom?.();
+   const recovered=await window.PawOnlineAuth?.resume?.();
+   return {tokenPresent:!!token,authLoaded:!!window.PawOnlineAuth,facebookRequired:window.PawFacebook?.required?.(),
+    before,me,manualRecovery:recovered,after:window.PawOnlineAuth?.currentRoom?.()};
+  });
+  throw Error('Actual Chromium owner reload failed: '+JSON.stringify({details,reloadResponses}),{cause:error});
+ }
  assert.equal(await owner.locator('#game').isVisible(),true);
  assert.equal(await owner.evaluate(()=>sessionStorage.getItem('paw-online-guest-v2')),ownerToken);
  assert.deepEqual((await getView(owner,id)).game.hand,beforeOwner);
