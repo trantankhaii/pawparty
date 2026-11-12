@@ -1,5 +1,5 @@
 'use strict';
-// Real headless Chromium E2E against a disposable localhost MongoDB database.
+// Real browser/HTTP/MongoDB E2E with only GPU scene rendering isolated.
 // Uses the normal Paw Party HTTP server, JavaScript UI, and four isolated contexts.
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
@@ -66,6 +66,12 @@ async function main(){
    viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2
   }:{viewport:{width:1280,height:800}});
   await context.addInitScript(()=>{localStorage.setItem('paw-v8-graphics','low')});
+  // Isolate GPU rendering so this E2E measures real browser UI, game HTTP
+  // requests, MongoDB, and session recovery. 3D/WebGL is a separate release gate.
+  await context.route('**/scene.js*',route=>route.fulfill({
+   status:200,contentType:'text/javascript; charset=utf-8',
+   body:"window.PawScene={init:async()=>({}),highlight(){},sync(){},resetTable(){},setOnTarget(){},setOnSelect(){},setPickableSeats(){},setSeat(){},setSkins(){},setTable(){},act(){},special(){}};"
+  }));
   contexts.push(context);
  }
  const owner=await openPage(contexts[0],base+'/');
