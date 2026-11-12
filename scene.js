@@ -130,15 +130,24 @@ window.PawScene = (() => {
       return Math.max(0,(full-(visibleWidth()-.12))/2);
     }
     function adjustScroll(){scrollOffset=clamp(scrollOffset,-limitScroll(),limitScroll());}
+    // Reuse GPU card meshes when only the selection changes. The old path
+    // rebuilt all 13 meshes on every tap, interrupting easing and causing GC.
     function sync(cards,selected=[]){
       const key=cards.join(',')+'|'+[...selected].sort((a,b)=>a-b).join(',');
       if(key===cardKey)return;
-      cardKey=key;const previousY=new Map(cards3d.map(m=>[m.userData.cardId,m.position.y]));const previousZ=new Map(cards3d.map(m=>[m.userData.cardId,m.position.z]));handCards=[...cards];handSelected=new Set(selected);fan.clear();cards3d.length=0;
+      cardKey=key;
+      const nextHand=cards.join(','),sameHand=handCards.join(',')===nextHand;
+      handSelected=new Set(selected);
+      if(sameHand)return; // Frame loop animates the same meshes toward their new selected offsets.
+      const previous=new Map(cards3d.map(m=>[m.userData.cardId,m]));
+      handCards=[...cards];
+      fan.clear();cards3d.length=0;
       handCards.forEach((id,i)=>{
-        const m=new T.Mesh(cardGeo,material(id));
-        addFlame(m);
-        m.userData.cardId=id;m.userData.baseX=(i-(handCards.length-1)/2)*.27;m.userData.baseY=-Math.abs(i-(handCards.length-1)/2)*.006;
-        m.position.set(m.userData.baseX,previousY.get(id)??m.userData.baseY,previousZ.get(id)??0);
+        let m=previous.get(id);
+        if(!m){m=new T.Mesh(cardGeo,material(id));addFlame(m);m.position.set(0,0,0);}
+        m.userData.cardId=id;
+        m.userData.baseX=(i-(handCards.length-1)/2)*.27;
+        m.userData.baseY=-Math.abs(i-(handCards.length-1)/2)*.006;
         m.rotation.z=-(i-(handCards.length-1)/2)*.011;
         fan.add(m);cards3d.push(m);
       });
