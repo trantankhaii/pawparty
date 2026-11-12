@@ -92,11 +92,11 @@ document.addEventListener?.('visibilitychange',refreshVisibleRoom);
 async function command(route,payload){if(!room||busy)return;busy=true;try{const v=await api(route,{...payload,id:room.id,revision:room.revision});if(!room)return;if(v.revision>=room.revision)updateRoom(v);chosen=[];render();if(v.privateResult){const pr=v.privateResult;$('#netNotice').textContent=pr.revealedCards?'Bạn nhìn thấy: '+pr.revealedCards.map(label).join(' · '):pr.receivedCard!==undefined?'Đã đổi và nhận '+label(pr.receivedCard):pr.transformedTo!==undefined?'Đỗ Thánh: '+label(pr.transformedTo):pr.removedCard!==undefined?'Súng nước loại lá '+label(pr.removedCard):pr.cards?'Bài nhìn trộm: '+pr.cards.map(label).join(' · '):'Thần Bài đã kích hoạt'}return true}catch(e){$('#netNotice').textContent=e.message;return false}finally{busy=false}}
 async function leave(){if(busy||!room)return;busy=true;try{await api('leave',{id:room.id});resetRoom()}catch(e){if(/không ở phòng|không tìm thấy phòng/i.test(e.message))resetRoom('Bạn không còn ở phòng cũ. Hãy tham gia lại bằng mã phòng.');else $('#netNotice').textContent=e.message}finally{busy=false}}
 function label(c){return ['3','4','5','6','7','8','9','10','J','Q','K','A','2'][Math.floor(c/4)]+['♠','♣','♦','♥'][c%4]}
-function card(c,selectable){const b=window.PawUI?.card?.(c,chosen.includes(c)&&selectable)||document.createElement('button');if(!b.dataset?.card){b.className='card'+(c%4>1?' red':'')+(chosen.includes(c)&&selectable?' selected':'');b.textContent=label(c);}if(selectable)b.onclick=e=>{if(e?.detail===0||!('PointerEvent' in window)||e?.pointerType!=='touch')toggleCardSelection(c)};return b}
+function card(c,selectable){const b=window.PawUI?.card?.(c,chosen.includes(c)&&selectable)||document.createElement('button');if(!b.dataset?.card){b.className='card'+(c%4>1?' red':'')+(chosen.includes(c)&&selectable?' selected':'');b.textContent=label(c);}if(selectable)b.onclick=e=>{if(e?.detail===0||Date.now()>suppressTouchClickUntil)toggleCardSelection(c)};return b}
 // Gesture controller is presentation-only. Server validates every played combination.
 // Touch selects a card on pointer-up, or sweeps across multiple cards in one gesture.
 // DOM selection is updated without rebuilding the hand mid-gesture.
-let handGesture=null;
+let handGesture=null,suppressTouchClickUntil=0;
 function toggleCardSelection(c){
  if(!room||room.status!=='playing'||!room.game?.hand.includes(c))return;
  chosen=chosen.includes(c)?chosen.filter(x=>x!==c):[...chosen,c];
@@ -135,6 +135,7 @@ function endHandGesture(e){
  const g=handGesture;
  if(!g||e.pointerId!==g.pointerId)return;
  handGesture=null;
+ suppressTouchClickUntil=Date.now()+700;
  e.preventDefault();
  const selected=g.dragged?[...g.visited]:[g.startCard];
  if(g.dragged){
