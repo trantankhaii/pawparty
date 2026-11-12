@@ -41,3 +41,11 @@ jobs:
         env:
           MONGODB_URI: "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true"
         run: node real-mongo-test.cjs
+      - name: Chromium desktop/mobile room recovery E2E
+        if: matrix.node-version == 24
+        env:
+          MONGODB_URI: "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true"
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.65.0
+          npx playwright install --with-deps --only-shell chromium
+          node tests/browser-e2e.cjs

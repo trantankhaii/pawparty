@@ -1,0 +1,135 @@
+'use strict';
+// Real headless Chromium E2E against a disposable localhost MongoDB database.
+// Uses the normal Paw Party HTTP server, JavaScript UI, and four isolated contexts.
+const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
+const path=require('node:path');
+const {spawn}=require('node:child_process');
+const {MongoClient}=require('mongodb');
+const {chromium}=require('playwright');
+const uri=process.env.MONGODB_URI||'';
+if(!/^mongodb:\/\/(?:127\.0\.0\.1|localhost):27017(?:\/|\?)/.test(uri))throw Error('Browser E2E requires isolated MongoDB on localhost:27017');
+const name='pawparty_chromium_ci_'+crypto.randomBytes(8).toString('hex');
+const base='http://127.0.0.1:3197';
+const inspector=new MongoClient(uri);
+let server=null,browser=null;
+let logs='';
+async function waitForServer(){
+ for(let i=0;i<100;i++){
+  if(server.exitCode!==null)throw Error('Server exited before readiness: '+logs.slice(-1000));
+  try{const r=await fetch(base+'/api/health',{signal:AbortSignal.timeout(1000)});if(r.ok&&((await r.json()).database==='ready'))return;}catch{}
+  await new Promise(resolve=>setTimeout(resolve,200));
+ }
+ throw Error('Server did not become healthy: '+logs.slice(-1000));
+}
+async function getView(page,id){
+ return page.evaluate(async roomId=>{
+  const token=sessionStorage.getItem('paw-online-guest-v2');
+  const response=await fetch('/api/room?id='+encodeURIComponent(roomId),{headers:{Authorization:'Bearer '+token},credentials:'same-origin'});
+  if(!response.ok)throw Error('Room read returned HTTP '+response.status);
+  return response.json();
+ },id);
+}
+async function openPage(context,url){
+ const page=await context.newPage();
+ page.setDefaultTimeout(12000);
+ await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
+ await page.waitForFunction(()=>!!window.PawOnlineAuth&&!!window.PawRooms,null,{timeout:15000});
+ return page;
+}
+async function main(){
+ await inspector.connect();
+ server=spawn(process.execPath,['server.cjs'],{
+  cwd:path.join(__dirname,'..'),env:{...process.env,AUTH_MODE:'guest',MONGODB_DB_NAME:name,PORT:'3197',
+   VERCEL_ENV:'',NODE_OPTIONS:'--require '+path.join(__dirname,'browser-deal-preload.cjs')},
+  stdio:['ignore','pipe','pipe']
+ });
+ for(const stream of [server.stdout,server.stderr])stream.on('data',c=>{logs=(logs+c.toString()).slice(-3000)});
+ await waitForServer();
+ browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader']});
+ const contexts=[],pages=[];
+ for(let i=0;i<4;i++){
+  const context=await browser.newContext(i===1?{
+   viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2
+  }:{viewport:{width:1280,height:800}});
+  await context.addInitScript(()=>{localStorage.setItem('paw-v8-graphics','low')});
+  contexts.push(context);
+ }
+ const owner=await openPage(contexts[0],base+'/');
+ pages.push(owner);
+ await owner.locator('#online').click();
+ await owner.locator('[data-room-tab="create"]').click();
+ await owner.locator('#onlineName').fill('Owner browser');
+ await owner.locator('#onlineRoom').fill('Chromium thử nghiệm');
+ await owner.locator('#onlineMode').selectOption('classic');
+ await owner.locator('#netcreate').click();
+ await owner.waitForFunction(()=>!!window.PawOnlineAuth.currentRoom(),null,{timeout:15000});
+ const id=await owner.evaluate(()=>window.PawOnlineAuth.currentRoom());
+ assert.match(id,/^[a-f0-9]{12}$/);
+ assert.equal(await owner.locator('#game').isVisible(),true);
+ for(let i=1;i<4;i++){
+  const p=await openPage(contexts[i],base+'/?room='+id);
+  pages.push(p);
+  await p.locator('#onlineName').fill('Guest browser '+i);
+  await p.locator('#netjoin').click();
+  await p.waitForFunction(roomId=>window.PawOnlineAuth.currentRoom()===roomId,id,{timeout:15000});
+  assert.equal(await p.locator('#game').isVisible(),true);
+ }
+ // Prevent the 35-second automatic turn timeout from making browser startup timing flaky.
+ await inspector.db(name).collection('rooms').updateOne({_id:id},{$set:{deadline:Date.now()+120000}});
+ for(const p of pages)await p.waitForFunction(()=>document.querySelector('#hand')?.children.length===13,null,{timeout:20000});
+ const views=await Promise.all(pages.map(p=>getView(p,id)));
+ for(let i=0;i<4;i++){
+  assert.equal(views[i].status,'playing');
+  assert.equal(views[i].seat,i);
+  assert.equal(views[i].game.hand.length,13);
+  assert.equal(views[i].game.hands,undefined,'No client can read every hand');
+  assert.deepEqual(views[i].game.counts,[13,13,13,13]);
+  assert.equal(views[i].revision,views[0].revision);
+ }
+ const actorSeat=views[0].game.turn,actor=pages[actorSeat];
+ assert(views[actorSeat].game.hand.includes(0),'3 spades must be held by opening seat');
+ const fallbackVisible=await actor.locator('#hand').isVisible();
+ if(fallbackVisible)await actor.locator('#hand [data-card="0"]').click({force:true});
+ else await actor.evaluate(()=>document.querySelector('#hand [data-card="0"]').click());
+ await actor.waitForFunction(()=>document.querySelector('#selectionInfo')?.textContent?.includes('1 lá'),null,{timeout:8000});
+ assert.equal(await actor.locator('#play').isEnabled(),true);
+ await actor.locator('#play').click({force:true});
+ let advanced=false;
+ for(let i=0;i<40;i++){
+  const v=await getView(pages[0],id);
+  if(v.revision>views[0].revision){advanced=true;break;}
+  await new Promise(resolve=>setTimeout(resolve,150));
+ }
+ assert(advanced,'First human card play must advance the authoritative revision');
+ const next=await Promise.all(pages.map(p=>getView(p,id)));
+ assert(next.every(v=>v.revision===views[0].revision+1),'All four browsers must see the same revision');
+ assert(next.every(v=>v.game.top?.cards?.[0]===0));
+ assert.equal(next[actorSeat].game.hand.length,12);
+ const ownerToken=await owner.evaluate(()=>sessionStorage.getItem('paw-online-guest-v2'));
+ const beforeOwner=next[0].game.hand;
+ let registerCalls=0;
+ owner.on('request',req=>{if(req.method()==='POST'&&req.url().endsWith('/api/register'))registerCalls++});
+ await owner.reload({waitUntil:'domcontentloaded'});
+ await owner.waitForFunction(roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,{timeout:20000});
+ assert.equal(await owner.locator('#game').isVisible(),true);
+ assert.equal(await owner.evaluate(()=>sessionStorage.getItem('paw-online-guest-v2')),ownerToken);
+ assert.deepEqual((await getView(owner,id)).game.hand,beforeOwner);
+ assert.equal(await owner.locator('#hand [data-card]').count(),beforeOwner.length);
+ assert.equal(registerCalls,0,'Reload must not register a second guest account');
+ const phone=pages[1],phoneHand=next[1].game.hand;
+ await phone.reload({waitUntil:'domcontentloaded'});
+ await phone.waitForFunction(roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,{timeout:20000});
+ assert.deepEqual((await getView(phone,id)).game.hand,phoneHand);
+ assert.equal(await phone.locator('#hand [data-card]').count(),phoneHand.length);
+ console.log('PASS: 4 real Chromium contexts (desktop + mobile), private hands, play and reload room recovery');
+}
+(async()=>{
+ try{await main()}catch(e){console.error('FAIL: Chromium end-to-end',e);process.exitCode=1}
+ finally{
+  if(browser)await browser.close().catch(()=>{});
+  if(server){server.kill();await new Promise(resolve=>{if(server.exitCode!==null)return resolve();server.once('exit',resolve);setTimeout(resolve,2000)})}
+  try{await inspector.db(name).dropDatabase()}catch(e){console.error('Cleanup failed:',e.message);process.exitCode=1}
+  await inspector.close().catch(()=>{});
+ }
+})();
