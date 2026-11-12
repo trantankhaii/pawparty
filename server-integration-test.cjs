@@ -251,17 +251,14 @@ async function main(){
   assert.equal((await success('GET','/api/ads/config')).enabled,false);
   process.env.ADSENSE_CLIENT='ca-pub-0000000000000000';
   process.env.ADSENSE_REWARDED_ENABLED='true';
-  const {ticket}=await success('POST','/api/ads/begin',{},auth[0]);
-  assert.equal((await call('POST','/api/ads/claim',{ticket},auth[0])).status,400);
-  assert.equal((await call('POST','/api/ads/claim',{ticket},auth[1])).status,400);
-  maps.users.get(ownerId).adRewards.issuedAt=Date.now()-6000;
   const amount=await wallet();
-  await success('POST','/api/ads/claim',{ticket},auth[0]);
-  await success('POST','/api/ads/claim',{ticket},auth[0]);
-  assert.equal(await wallet(),amount+1000);
+  assert.equal((await success('GET','/api/ads/config')).enabled,false);
+  assert.equal((await call('POST','/api/ads/begin',{},auth[0])).status,400);
+  assert.equal((await call('POST','/api/ads/claim',{ticket:'forged'},auth[0])).status,400);
+  assert.equal(await wallet(),amount);
   delete process.env.ADSENSE_CLIENT;
   delete process.env.ADSENSE_REWARDED_ENABLED;
-  console.log('PASS: shared bot wallet, server settlement, and one-time ad reward');
+  console.log('PASS: shared bot wallet and server settlement; unverified ad rewards stay disabled');
   // Fresh handler in Facebook-only mode: anonymous registration and every protected API must be rejected.
   process.env.AUTH_MODE='facebook';
   delete require.cache[require.resolve('./server.cjs')];
@@ -297,4 +294,5 @@ async function main(){
   process.env.AUTH_MODE='guest';
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
+
 
