@@ -34,7 +34,7 @@ async function openPage(context,url){
  const page=await context.newPage();
  page.setDefaultTimeout(12000);
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
- await page.waitForFunction(()=>!!window.PawOnlineAuth&&!!window.PawRooms,null,{timeout:15000});
+ await page.waitForFunction(()=>!!window.PawOnlineAuth&&!!window.PawRooms,null,{polling:100,timeout:15000});
  return page;
 }
 async function main(){
@@ -46,7 +46,7 @@ async function main(){
  });
  for(const stream of [server.stdout,server.stderr])stream.on('data',c=>{logs=(logs+c.toString()).slice(-3000)});
  await waitForServer();
- browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader']});
+ browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
  const contexts=[],pages=[];
  for(let i=0;i<4;i++){
   const context=await browser.newContext(i===1?{
@@ -63,7 +63,7 @@ async function main(){
  await owner.locator('#onlineRoom').fill('Chromium thử nghiệm');
  await owner.locator('#onlineMode').selectOption('classic');
  await owner.locator('#netcreate').click();
- await owner.waitForFunction(()=>!!window.PawOnlineAuth.currentRoom(),null,{timeout:15000});
+ await owner.waitForFunction(()=>!!window.PawOnlineAuth.currentRoom(),null,{polling:100,timeout:15000});
  const id=await owner.evaluate(()=>window.PawOnlineAuth.currentRoom());
  assert.match(id,/^[a-f0-9]{12}$/);
  assert.equal(await owner.locator('#game').isVisible(),true);
@@ -80,7 +80,7 @@ async function main(){
   const apiResponses=[];
   p.on('response',r=>{if(r.url().includes('/api/'))apiResponses.push(r.status()+' '+new URL(r.url()).pathname)});
   await p.locator('#netjoin').click({force:true});
-  try{await p.waitForFunction(roomId=>window.PawOnlineAuth.currentRoom()===roomId,id,{timeout:30000})}
+  try{await p.waitForFunction(roomId=>window.PawOnlineAuth.currentRoom()===roomId,id,{polling:100,timeout:30000})}
   catch(error){
    const details=await p.evaluate(()=>({
     onlineMessage:document.querySelector('#onlineMessage')?.textContent,
@@ -99,7 +99,8 @@ async function main(){
  await inspector.db(name).collection('rooms').updateOne({_id:id},{$set:{deadline:Date.now()+120000}});
  for(let i=0;i<pages.length;i++){
   const p=pages[i];
-  try{await p.waitForFunction(()=>document.querySelector('#hand')?.children.length===13,null,{timeout:12000})}
+  await p.bringToFront();
+  try{await p.waitForFunction(()=>document.querySelector('#hand')?.children.length===13,null,{polling:100,timeout:12000})}
   catch(error){
    const ui=await p.evaluate(()=>({
     room:window.PawOnlineAuth?.currentRoom?.(),
@@ -124,11 +125,12 @@ async function main(){
   assert.equal(views[i].revision,views[0].revision);
  }
  const actorSeat=views[0].game.turn,actor=pages[actorSeat];
+ await actor.bringToFront();
  assert(views[actorSeat].game.hand.includes(0),'3 spades must be held by opening seat');
  const fallbackVisible=await actor.locator('#hand').isVisible();
  if(fallbackVisible)await actor.locator('#hand [data-card="0"]').click({force:true});
  else await actor.evaluate(()=>document.querySelector('#hand [data-card="0"]').click());
- await actor.waitForFunction(()=>document.querySelector('#selectionInfo')?.textContent?.includes('1 lá'),null,{timeout:8000});
+ await actor.waitForFunction(()=>document.querySelector('#selectionInfo')?.textContent?.includes('1 lá'),null,{polling:100,timeout:8000});
  assert.equal(await actor.locator('#play').isEnabled(),true);
  await actor.locator('#play').click({force:true});
  let advanced=false;
@@ -148,8 +150,9 @@ async function main(){
  const reloadResponses=[];
  owner.on('request',req=>{if(req.method()==='POST'&&req.url().endsWith('/api/register'))registerCalls++});
  owner.on('response',r=>{if(r.url().includes('/api/'))reloadResponses.push(r.status()+' '+new URL(r.url()).pathname)});
+ await owner.bringToFront();
  await owner.reload({waitUntil:'domcontentloaded'});
- try{await owner.waitForFunction(roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,{timeout:15000})}
+ try{await owner.waitForFunction(roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,{polling:100,timeout:15000})}
  catch(error){
   const details=await owner.evaluate(async()=>{
    const token=sessionStorage.getItem('paw-online-guest-v2');
@@ -168,8 +171,9 @@ async function main(){
  assert.equal(await owner.locator('#hand [data-card]').count(),beforeOwner.length);
  assert.equal(registerCalls,0,'Reload must not register a second guest account');
  const phone=pages[1],phoneHand=next[1].game.hand;
+ await phone.bringToFront();
  await phone.reload({waitUntil:'domcontentloaded'});
- await phone.waitForFunction(roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,{timeout:20000});
+ await phone.waitForFunction(roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,{polling:100,timeout:20000});
  assert.deepEqual((await getView(phone,id)).game.hand,phoneHand);
  assert.equal(await phone.locator('#hand [data-card]').count(),phoneHand.length);
  console.log('PASS: 4 real Chromium contexts (desktop + mobile), private hands, play and reload room recovery');
