@@ -6,12 +6,12 @@ const say=s=>{$('#onlineMessage').textContent=s};
 async function api(route,body){const r=await fetch('/api/'+route,{method:body?'POST':'GET',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});const v=await r.json();if(!r.ok)throw Error(v.error||'Máy chủ chưa sẵn sàng');return v;}
 async function login(){if(window.PawFacebook){await window.PawFacebook.ensure();if(window.PawFacebook.required())return;}if(location.protocol==='file:')throw Error('Online cần mở địa chỉ máy chủ, không chạy từ file HTML. Xem ONLINE.md.');if(token){try{await api('me');return}catch(e){if(!e.message.includes('Phiên'))throw e;token='';try{sessionStorage.removeItem(sessionKey)}catch{}}}const u=await api('register',{name:$('#onlineName').value});token=u.token;try{sessionStorage.setItem(sessionKey,token)}catch{}}
 // An authorized session can rejoin its server-owned Tiến Lên room after page reload.
-// Never restore over an explicit invite or another game mode's own session.
+// Restore same-room invite URLs, but preserve invitations to a different room.
 let resumePending=false;
 async function resume(){
  if(room||busy||resumePending)return false;
  const params=new URLSearchParams(location.search);
- if(params.has('room')||params.has('extraTable'))return false;
+ if(params.has('extraTable'))return false;
  try{if(sessionStorage.getItem('paw-extra-table'))return false}catch{}
  // Facebook sessions use HttpOnly cookies; guest sessions use tab-scoped tokens.
  if(!token&&!window.PawFacebook)return false;
@@ -19,6 +19,8 @@ async function resume(){
  try{
   const profile=await api('me');
   const id=profile?.active;
+  // A same-room invite survives reload; a different invite must take precedence.
+  if(params.has('room')&&params.get('room')!==id)return false;
   if(!/^[0-9a-f]{12}$/.test(id||'')||room||busy)return false;
   const current=await api('room?id='+encodeURIComponent(id));
   if(room||busy||current.id!==id)return false;

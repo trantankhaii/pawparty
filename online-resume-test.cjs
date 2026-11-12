@@ -98,6 +98,11 @@ async function runBoot(options){
  assert.equal(noRoom.window.PawOnlineAuth.currentRoom(),null);
  assert.equal(noRoom.calls.filter(c=>c.path.startsWith('/api/room?')).length,0);
 
+ const sameRoomInvite=await runBoot({search:'?room='+ROOM_ID});
+ assert.equal(sameRoomInvite.window.PawOnlineAuth.currentRoom(),ROOM_ID,'Reload of the current invitation room must recover automatically');
+ assert.equal(sameRoomInvite.element('#onlineDialog').open,false,'Recovery closes the invitation modal');
+ assert(sameRoomInvite.calls.every(c=>c.path!=='/api/register'&&c.path!=='/api/join'),'Recovery must not create a second account or join request');
+
  const invite=await runBoot({search:'?room=aaaaaaaaaaaa'});
  assert.equal(invite.window.PawOnlineAuth.currentRoom(),null);
  assert.equal(invite.calls.length,0,'Explicit invites must win over automatic recovery');
