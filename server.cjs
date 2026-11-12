@@ -5,7 +5,7 @@ const Ads=require('./reward-ads.cjs');
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const secret=(value,salt)=>crypto.scryptSync(value,salt,32).toString('hex');
 const error=m=>{throw new Error(m)};
-async function createHandler(){if(!process.env.MONGODB_URI)throw new Error('Cần MONGODB_URI trong .env');const client=new MongoClient(process.env.MONGODB_URI);await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||'pawparty'),users=db.collection('users'),rooms=db.collection('rooms');await users.createIndex({tokenHash:1},{unique:true});await rooms.createIndex({status:1,locked:1});await rooms.createIndex({status:1,visibility:1,updatedAt:-1});
+async function createHandler(){if(process.env.VERCEL_ENV==='production'&&process.env.AUTH_MODE!=='facebook')throw new Error('Production requires AUTH_MODE=facebook');if(!process.env.MONGODB_URI)throw new Error('Cần MONGODB_URI trong .env');const client=new MongoClient(process.env.MONGODB_URI);await client.connect();const db=client.db(process.env.MONGODB_DB_NAME||'pawparty'),users=db.collection('users'),rooms=db.collection('rooms');await users.createIndex({tokenHash:1},{unique:true});await rooms.createIndex({status:1,locked:1});await rooms.createIndex({status:1,visibility:1,updatedAt:-1});
 async function transaction(fn){const session=client.startSession();try{return await session.withTransaction(()=>fn(session))}finally{await session.endSession()}}
 async function settle(room,session){
  if(room.status!=='playing'||room.game.winner===null)return;
