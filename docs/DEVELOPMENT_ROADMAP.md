@@ -42,3 +42,7 @@ Done in stabilization PR #8: four independent Chromium UI clients can finish a c
 
 ## Process restart milestone — 2026-11-12
 Local Node process restart during a four-browser room is now tested and green (run 43175356003). Verified MongoDB authoritative state survives server process replacement and human UI can keep playing through settlement/rematch. This is not a test of Atlas failover or actual multi-region Vercel. Next Phase-1 release gaps remain: authenticated Meta login on isolated staging; non-mocked 3D UI/FPS and touch on physical Android/iOS; AFK, constrained bandwidth and retry edge cases; production observability and rollback. No production promotion.
+
+
+## V2 Sprint 1 (2026-11-12)
+First reversible implementation in PR #8: touch gesture selection, multi-card sweep, regression test. CI and physical-device gates remain explicit. Next: verify CI, test overlapping cards and rapid tap/swipe on real devices, fix polling-induced hand re-render, then tackle animation event sequencing. New modes/lobby/IK should not be shipped before core interaction is verified.

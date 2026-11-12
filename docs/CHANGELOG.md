@@ -46,3 +46,10 @@
 - Browser E2E now terminates the actual Node HTTP process during a four-player online round and starts a clean process with the same isolated test MongoDB.
 - Verified persisted seats, independent hidden hands, server room revision, first legal UI move after process restart, 35-action full settlement, and rematch.
 - CI run 43175356003 PASS Node 22/24, 13 suites, 10,000 seeded simulations and local MongoDB transaction tests. No production changes.
+
+
+### V2 Sprint 1 — touch card gesture controller (unreleased)
+- Add touch pointer controller in online.js: tap toggle and multi-card sweep selection with immediate visual preview and no hand re-render during drag.
+- Suppress synthesized click after pointerup to prevent double toggle; keep mouse/keyboard click controls and server-authoritative gameplay unchanged.
+- Add mobile CSS touch-action rules and Chromium mobile UI regression; bump script cache versions.
+- New V2 design/technical documents for gameplay, animation, lobby and 12 candidate game modes plus five original mechanics. These are **not shipped modes**.

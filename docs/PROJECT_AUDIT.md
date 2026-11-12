@@ -55,3 +55,7 @@ The online.js in-memory room was null after a reload despite the persisted guest
 
 ## Browser stabilization verification — 2026-11-12
 Chromium E2E on GitHub Actions run 43154856215 passed four isolated UI/network clients including mobile viewport emulation. Both owner reload and same-room invite reload rejoined the authoritative room. Previously, the invite query parameter blocked restoration; that root cause was corrected. Background-tab focus now triggers a refresh of the room snapshot without polling duplication. GPU rendering was substituted only for the browser UI E2E; actual phone WebGL performance and staging Meta OAuth remain unverified.
+
+
+## V2 interaction audit — 2026-11-12
+Found online.js selected hand cards only with individual onclick handlers and replaced all hand DOM nodes on every room poll. This made sweep selection unsupported and risked gesture disruption. Implemented pointer-based tap/multi-card swipe without rebuilding during the gesture, while preserving authoritative server validation. Remaining weakness: full DOM hand reconciliation on each poll, which must be fixed and tested before high-frequency input or animation claims. Existing Playwright E2E stubs scene.js, so no physical 3D animation proof exists.
