@@ -18,3 +18,7 @@ Node 24 CI provisions Playwright Chromium and runs tests/browser-e2e.cjs against
 
 ## Full UI match and browser offline/online coverage — passing
 tests/browser-e2e.cjs on Node 24 uses Chromium browser contexts and actual HTTP/MongoDB to play Tiến Lên to winner, verify payout and rematch. Run 43173836888 green. Expanded test calls context.setOffline(true) for an inactive-seat client, commits a genuine UI move from an online peer, then restores the disconnected context and checks revision convergence and recovery notice. Run 43174471761 green. The GPU scene is stubbed for this test only and not considered validated. Pending release gates: Meta OAuth real user callback and Facebook-gated staging, full WebGL on physical phones, interrupted write / stale retry, slow/mobile data network and websocket-less poll scale, database cluster failover and process restart. Do not claim production verified from these isolated results.
+
+
+## Process restart coverage — PASS locally
+Run 43175356003 reboots Node server.cjs while four live Chromium browser sessions are in one match. The same disposable MongoDB replica set persists the game state. Checks include server health, identical player seat/secret hand before and after restart, unchanged revision, continuing play via the user-facing card controls, winner settlement and rematch. This does not exercise a true Atlas election or Vercel cloud regional outage. Test fault-injection against staging Atlas, low-bandwidth mobile networks, physical WebGL, Facebook Login and AFK handling before production.

@@ -38,3 +38,7 @@ Local browser E2E with four Chromium contexts and isolated MongoDB passes, inclu
 
 ## Full-browser match and network reconnect milestone — 2026-11-12
 Done in stabilization PR #8: four independent Chromium UI clients can finish a complete human-played match and start a rematch; tests validate settlement, wallet stake invariants and the previous-winner opener (run 43173836888). Playwright offline one-client/online recovery while another human makes a move is green (run 43174471761). Scene WebGL is isolated in this test only; no physical-device graphics claim. Next highest priority: Facebook-authenticated staging E2E, genuine phone WebGL/touch UX, server restart / AFK / slow network and MongoDB Atlas failover; keep production blocked until the separate release gates pass.
+
+
+## Process restart milestone — 2026-11-12
+Local Node process restart during a four-browser room is now tested and green (run 43175356003). Verified MongoDB authoritative state survives server process replacement and human UI can keep playing through settlement/rematch. This is not a test of Atlas failover or actual multi-region Vercel. Next Phase-1 release gaps remain: authenticated Meta login on isolated staging; non-mocked 3D UI/FPS and touch on physical Android/iOS; AFK, constrained bandwidth and retry edge cases; production observability and rollback. No production promotion.

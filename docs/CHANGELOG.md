@@ -40,3 +40,9 @@
 - Test one Chromium context truly offline while another live player makes a move, then reconnect and verify server revision and room identity.
 - online.js now reports successful recovery after transient network failure instead of permanently showing a stale retry error; added browser online-event refresh and dedicated mocked regression, bumped online.js script cache version.
 - Node 22/24, 13 suites, 10,000 simulations and MongoDB/Chromium E2E green in runs 43173836888 and 43174471761. All changes remain in stabilization Draft PR #8, not production.
+
+
+### 2026-11-12 — mid-match server restart verification (unreleased)
+- Browser E2E now terminates the actual Node HTTP process during a four-player online round and starts a clean process with the same isolated test MongoDB.
+- Verified persisted seats, independent hidden hands, server room revision, first legal UI move after process restart, 35-action full settlement, and rematch.
+- CI run 43175356003 PASS Node 22/24, 13 suites, 10,000 seeded simulations and local MongoDB transaction tests. No production changes.
