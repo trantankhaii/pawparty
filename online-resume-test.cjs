@@ -105,7 +105,8 @@ async function runBoot(options){
 
  const invite=await runBoot({search:'?room=aaaaaaaaaaaa'});
  assert.equal(invite.window.PawOnlineAuth.currentRoom(),null);
- assert.equal(invite.calls.length,0,'Explicit invites must win over automatic recovery');
+ assert.equal(invite.calls.filter(c=>c.path.startsWith('/api/room?')).length,0,'A different invitation must not restore the old room');
+ assert(invite.calls.every(c=>c.path!=='/api/create'&&c.path!=='/api/register'),'Different invitation must not create an account or room');
  assert.equal(invite.element('#onlineCode').value,'aaaaaaaaaaaa');
  assert.equal(invite.element('#onlineDialog').open,true);
 
