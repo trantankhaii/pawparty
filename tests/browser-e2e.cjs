@@ -14,6 +14,19 @@ const base='http://127.0.0.1:3197';
 const inspector=new MongoClient(uri);
 let server=null,browser=null;
 let logs='';
+// Playwright waitForFunction can miss true values while headless tabs throttle
+// animation frames. Poll through the test process and page.evaluate instead.
+async function untilPage(page,predicate,arg,timeoutMs=30000){
+ const deadline=Date.now()+timeoutMs;
+ let lastFailure=null;
+ while(Date.now()<deadline){
+  try{if(await page.evaluate(predicate,arg))return true;}
+  catch(e){lastFailure=e;}
+  await new Promise(resolve=>setTimeout(resolve,200));
+ }
+ throw Error('Browser condition not observed within '+timeoutMs+'ms'+
+  (lastFailure?': '+lastFailure.message:''));
+}
 async function waitForServer(){
  for(let i=0;i<100;i++){
   if(server.exitCode!==null)throw Error('Server exited before readiness: '+logs.slice(-1000));
@@ -34,7 +47,7 @@ async function openPage(context,url){
  const page=await context.newPage();
  page.setDefaultTimeout(12000);
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
- await page.waitForFunction(()=>!!window.PawOnlineAuth&&!!window.PawRooms,null,{polling:100,timeout:15000});
+ await untilPage(page,()=>!!window.PawOnlineAuth&&!!window.PawRooms,null,30000);
  return page;
 }
 async function main(){
@@ -63,7 +76,7 @@ async function main(){
  await owner.locator('#onlineRoom').fill('Chromium thử nghiệm');
  await owner.locator('#onlineMode').selectOption('classic');
  await owner.locator('#netcreate').click();
- await owner.waitForFunction(()=>!!window.PawOnlineAuth.currentRoom(),null,{polling:100,timeout:15000});
+ await untilPage(owner,()=>!!window.PawOnlineAuth.currentRoom(),null,30000);
  const id=await owner.evaluate(()=>window.PawOnlineAuth.currentRoom());
  assert.match(id,/^[a-f0-9]{12}$/);
  assert.equal(await owner.locator('#game').isVisible(),true);
@@ -80,7 +93,7 @@ async function main(){
   const apiResponses=[];
   p.on('response',r=>{if(r.url().includes('/api/'))apiResponses.push(r.status()+' '+new URL(r.url()).pathname)});
   await p.locator('#netjoin').click({force:true});
-  try{await p.waitForFunction(roomId=>window.PawOnlineAuth.currentRoom()===roomId,id,{polling:100,timeout:30000})}
+  try{await untilPage(p,roomId=>window.PawOnlineAuth.currentRoom()===roomId,id,60000)}
   catch(error){
    const details=await p.evaluate(()=>({
     onlineMessage:document.querySelector('#onlineMessage')?.textContent,
@@ -104,7 +117,7 @@ async function main(){
   // Headless windows in independent contexts do not reliably dispatch native focus.
   // Explicitly exercise Paw Party's real focus handler after switching to this tab.
   await p.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  try{await p.waitForFunction(()=>document.querySelector('#hand')?.children.length===13,null,{polling:100,timeout:12000})}
+  try{await untilPage(p,()=>document.querySelector('#hand')?.children.length===13,null,20000)}
   catch(error){
    const ui=await p.evaluate(()=>({
     room:window.PawOnlineAuth?.currentRoom?.(),
@@ -137,7 +150,7 @@ async function main(){
  const fallbackVisible=await actor.locator('#hand').isVisible();
  if(fallbackVisible)await actor.locator('#hand [data-card="0"]').click({force:true});
  else await actor.evaluate(()=>document.querySelector('#hand [data-card="0"]').click());
- await actor.waitForFunction(()=>document.querySelector('#selectionInfo')?.textContent?.includes('1 lá'),null,{polling:100,timeout:8000});
+ await untilPage(actor,()=>document.querySelector('#selectionInfo')?.textContent?.includes('1 lá'),null,16000);
  assert.equal(await actor.locator('#play').isEnabled(),true);
  await actor.locator('#play').click({force:true});
  let advanced=false;
@@ -159,7 +172,7 @@ async function main(){
  owner.on('response',r=>{if(r.url().includes('/api/'))reloadResponses.push(r.status()+' '+new URL(r.url()).pathname)});
  await owner.bringToFront();
  await owner.reload({waitUntil:'domcontentloaded'});
- try{await owner.waitForFunction(roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,{polling:100,timeout:15000})}
+ try{await untilPage(owner,roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,30000)}
  catch(error){
   const details=await owner.evaluate(async()=>{
    const token=sessionStorage.getItem('paw-online-guest-v2');
@@ -180,7 +193,7 @@ async function main(){
  const phone=pages[1],phoneHand=next[1].game.hand;
  await phone.bringToFront();
  await phone.reload({waitUntil:'domcontentloaded'});
- await phone.waitForFunction(roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,{polling:100,timeout:20000});
+ await untilPage(phone,roomId=>window.PawOnlineAuth?.currentRoom?.()===roomId,id,40000);
  assert.deepEqual((await getView(phone,id)).game.hand,phoneHand);
  assert.equal(await phone.locator('#hand [data-card]').count(),phoneHand.length);
  console.log('PASS: 4 real Chromium contexts (desktop + mobile), private hands, play and reload room recovery');
