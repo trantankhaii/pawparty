@@ -14,3 +14,6 @@ Animation state machine driven by authoritative room event IDs and a separate co
 - FPS and memory measurements for 10 consecutive rounds.
 
 Status: architecture specification, **not implemented or verified**.
+
+## V2 implementation — GPU hand mesh lifetime
+`scene.js` now reuses existing Three.js hand-card meshes on selection updates and when cards remain in the hand, rather than recreating all 13 meshes for every tap. The frame loop continues interpolating each mesh toward its selected offset. `scene-mesh-test.cjs` extracts and exercises the real sync implementation using a lightweight mesh harness to assert no allocations on selection, identity retention and exactly one allocation for a new card. This is a resource-lifetime optimization, **not** proof of IK, cinematic character animation, or real GPU frame rate.
