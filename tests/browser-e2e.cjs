@@ -97,7 +97,23 @@ async function main(){
  }
  // Prevent the 35-second automatic turn timeout from making browser startup timing flaky.
  await inspector.db(name).collection('rooms').updateOne({_id:id},{$set:{deadline:Date.now()+120000}});
- for(const p of pages)await p.waitForFunction(()=>document.querySelector('#hand')?.children.length===13,null,{timeout:20000});
+ for(let i=0;i<pages.length;i++){
+  const p=pages[i];
+  try{await p.waitForFunction(()=>document.querySelector('#hand')?.children.length===13,null,{timeout:12000})}
+  catch(error){
+   const ui=await p.evaluate(()=>({
+    room:window.PawOnlineAuth?.currentRoom?.(),
+    handChildren:document.querySelector('#hand')?.children.length,
+    statusText:document.querySelector('#status')?.textContent,
+    netNotice:document.querySelector('#netNotice')?.textContent,
+    onlineMessage:document.querySelector('#onlineMessage')?.textContent,
+    readyVisible:!document.querySelector('#onlineReady')?.hidden,
+    pageHasGame:!document.querySelector('#game')?.hidden
+   }));
+   const state=await getView(p,id).then(v=>({status:v.status,revision:v.revision,handCount:v.game?.hand?.length,counts:v.game?.counts})).catch(e=>({error:e.message}));
+   throw Error('Browser '+i+' hand not synchronized: '+JSON.stringify({ui,state}),{cause:error});
+  }
+ }
  const views=await Promise.all(pages.map(p=>getView(p,id)));
  for(let i=0;i<4;i++){
   assert.equal(views[i].status,'playing');
