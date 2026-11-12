@@ -42,7 +42,7 @@ function updateRoom(v){
  room=v;
 }
 function enter(v){reconnectNotice=false;window.PawEffects?.reset();clearTimeout(timer);pollEpoch++;room=v;seen=v.game?.events?.at(-1)?.id||0;chosen=[];target=(v.seat+1)%4;window.PawScene?.resetTable();window.PawScene?.highlight(null);window.PawScene?.setOnTarget(seat=>{if(room?.status!=='playing'||!room.players[seat])return;target=seat;window.PawScene?.highlight(seat);if(window.PawGodCards?.targetTap(seat))return;render()});window.PawScene?.setOnSelect(id=>{if(room?.status!=='playing'||!room.game?.hand?.includes(id))return;chosen=chosen.includes(id)?chosen.filter(c=>c!==id):[...chosen,id];window.PawAudio?.sfx('select');render()});window.PawUI?.closeMenu();window.PawAudio?.sfx('shuffle');saved={};for(const id of ['play','pass','hint','sort','clear','leave','again','home','invite'])saved[id]=$('#'+id).onclick;$('#play').onclick=()=>command('play',{cards:[...chosen]});$('#pass').onclick=()=>command('play',{cards:null});$('#clear').onclick=()=>{chosen=[];render()};$('#hint').onclick=()=>{if(!room.game)return;chosen=window.TLMN.choices(room.game.hand,room.game.top,room.game.first)[0]?.cards||[];render()};$('#sort').onclick=()=>{room.game?.hand.sort((a,b)=>a-b);render()};$('#invite').onclick=()=>{const link=location.origin+'/?room='+room.id;$('#netNotice').textContent='Mã phòng: '+room.id+' · '+link;navigator.clipboard?.writeText(link).catch(()=>{})};$('#leave').onclick=leave;$('#home').onclick=leave;$('#again').onclick=leave;$('#target').onchange=()=>{target=Number($('#target').value);render()};window.PawRooms?.close();$('#onlineDialog').close();$('#lobby').hidden=true;$('#game').hidden=false;$('#end').close();$('#netNotice').hidden=false;render();window.PawScene?.init($('#scene')).then(()=>window.PawScene.sync(room.game?.hand||[])).catch(()=>{});poll(pollEpoch);}
-function resetRoom(message){reconnectNotice=false;pollEpoch++;clearTimeout(timer);timer=null;room=null;chosen=[];$('#onlineReady').hidden=true;$('#game').classList.remove('online-round-ended','online-idle');if(saved){for(const id of ['play','pass','hint','sort','clear','leave','again','home','invite'])$('#'+id).onclick=saved[id];$('#target').onchange=window.localTargetChange;saved=null;}$('#game').hidden=true;$('#lobby').hidden=false;$('#netNotice').hidden=true;$('#end').close();window.PawScene?.setOnSelect(null);window.PawScene?.setOnTarget(null);window.PawScene?.highlight(null);window.PawScene?.resetTable();window.PawUI?.closeMenu();window.PawGodCards?.close?.();if(message){say(message);if(!$('#onlineDialog').open)$('#onlineDialog').showModal();window.PawRooms?.open()}}
+function resetRoom(message){handGesture=null;reconnectNotice=false;pollEpoch++;clearTimeout(timer);timer=null;room=null;chosen=[];$('#onlineReady').hidden=true;$('#game').classList.remove('online-round-ended','online-idle');if(saved){for(const id of ['play','pass','hint','sort','clear','leave','again','home','invite'])$('#'+id).onclick=saved[id];$('#target').onchange=window.localTargetChange;saved=null;}$('#game').hidden=true;$('#lobby').hidden=false;$('#netNotice').hidden=true;$('#end').close();window.PawScene?.setOnSelect(null);window.PawScene?.setOnTarget(null);window.PawScene?.highlight(null);window.PawScene?.resetTable();window.PawUI?.closeMenu();window.PawGodCards?.close?.();if(message){say(message);if(!$('#onlineDialog').open)$('#onlineDialog').showModal();window.PawRooms?.open()}}
 async function poll(epoch){
  if(!room||epoch!==pollEpoch||inFlightPoll===epoch)return;
  inFlightPoll=epoch;
@@ -92,7 +92,63 @@ document.addEventListener?.('visibilitychange',refreshVisibleRoom);
 async function command(route,payload){if(!room||busy)return;busy=true;try{const v=await api(route,{...payload,id:room.id,revision:room.revision});if(!room)return;if(v.revision>=room.revision)updateRoom(v);chosen=[];render();if(v.privateResult){const pr=v.privateResult;$('#netNotice').textContent=pr.revealedCards?'Bạn nhìn thấy: '+pr.revealedCards.map(label).join(' · '):pr.receivedCard!==undefined?'Đã đổi và nhận '+label(pr.receivedCard):pr.transformedTo!==undefined?'Đỗ Thánh: '+label(pr.transformedTo):pr.removedCard!==undefined?'Súng nước loại lá '+label(pr.removedCard):pr.cards?'Bài nhìn trộm: '+pr.cards.map(label).join(' · '):'Thần Bài đã kích hoạt'}return true}catch(e){$('#netNotice').textContent=e.message;return false}finally{busy=false}}
 async function leave(){if(busy||!room)return;busy=true;try{await api('leave',{id:room.id});resetRoom()}catch(e){if(/không ở phòng|không tìm thấy phòng/i.test(e.message))resetRoom('Bạn không còn ở phòng cũ. Hãy tham gia lại bằng mã phòng.');else $('#netNotice').textContent=e.message}finally{busy=false}}
 function label(c){return ['3','4','5','6','7','8','9','10','J','Q','K','A','2'][Math.floor(c/4)]+['♠','♣','♦','♥'][c%4]}
-function card(c,selectable){const b=window.PawUI?.card?.(c,chosen.includes(c)&&selectable)||document.createElement('button');if(!b.dataset?.card){b.className='card'+(c%4>1?' red':'')+(chosen.includes(c)&&selectable?' selected':'');b.textContent=label(c);}if(selectable)b.onclick=()=>{chosen=chosen.includes(c)?chosen.filter(x=>x!==c):[...chosen,c];window.PawAudio?.sfx('select');render()};return b}
+function card(c,selectable){const b=window.PawUI?.card?.(c,chosen.includes(c)&&selectable)||document.createElement('button');if(!b.dataset?.card){b.className='card'+(c%4>1?' red':'')+(chosen.includes(c)&&selectable?' selected':'');b.textContent=label(c);}if(selectable)b.onclick=e=>{if(e?.detail===0||!('PointerEvent' in window)||e?.pointerType!=='touch')toggleCardSelection(c)};return b}
+// Gesture controller is presentation-only. Server validates every played combination.
+// Touch selects a card on pointer-up, or sweeps across multiple cards in one gesture.
+// DOM selection is updated without rebuilding the hand mid-gesture.
+let handGesture=null;
+function toggleCardSelection(c){
+ if(!room||room.status!=='playing'||!room.game?.hand.includes(c))return;
+ chosen=chosen.includes(c)?chosen.filter(x=>x!==c):[...chosen,c];
+ window.PawAudio?.sfx('select');
+ render();
+}
+function gestureCardAt(x,y){
+ const hit=document.elementFromPoint?.(x,y);
+ const card=hit?.closest?.('#hand [data-card]');
+ const id=Number(card?.dataset?.card);
+ return card&&Number.isInteger(id)&&room?.game?.hand.includes(id)?id:null;
+}
+function startHandGesture(e){
+ if(e.pointerType!=='touch'||!room||room.status!=='playing'||handGesture)return;
+ const id=gestureCardAt(e.clientX,e.clientY);
+ if(id===null)return;
+ handGesture={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,
+  visited:new Set([id]),startCard:id,dragged:false};
+ e.preventDefault();
+ $('#hand').setPointerCapture?.(e.pointerId);
+}
+function moveHandGesture(e){
+ const g=handGesture;
+ if(!g||e.pointerId!==g.pointerId)return;
+ if(Math.hypot(e.clientX-g.startX,e.clientY-g.startY)>9)g.dragged=true;
+ if(!g.dragged)return;
+ const id=gestureCardAt(e.clientX,e.clientY);
+ if(id===null||g.visited.has(id))return;
+ g.visited.add(id);
+ // Give immediate feedback without re-creating nodes and losing pointer capture.
+ const card=$('#hand').querySelector?.('[data-card="'+id+'"]');
+ card?.classList?.add('gesture-preview');
+ e.preventDefault();
+}
+function endHandGesture(e){
+ const g=handGesture;
+ if(!g||e.pointerId!==g.pointerId)return;
+ handGesture=null;
+ e.preventDefault();
+ const selected=g.dragged?[...g.visited]:[g.startCard];
+ if(g.dragged){
+  // Drag is additive. A tap is a toggle. Invalid combos remain unplayable.
+  for(const id of selected)if(!chosen.includes(id))chosen.push(id);
+  window.PawAudio?.sfx('select');
+  render();
+ }else toggleCardSelection(g.startCard);
+}
+$('#hand').addEventListener?.('pointerdown',startHandGesture);
+$('#hand').addEventListener?.('pointermove',moveHandGesture);
+$('#hand').addEventListener?.('pointerup',endHandGesture);
+$('#hand').addEventListener?.('pointercancel',e=>{if(handGesture?.pointerId===e.pointerId){handGesture=null;render()}});
+
 function playerLabel(p){return p.name+(p.guestId?' #'+p.guestId:'')}
 function render(){
  const finished=room.status==='finished', active=room.status==='playing', me=room.seat;

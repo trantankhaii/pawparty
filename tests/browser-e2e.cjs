@@ -314,6 +314,37 @@ async function main(){
  // Continue the very same online room through human-vs-human settlement, not
  // merely a single accepted opening move. Use the real button listeners, then
  // verify the authoritative MongoDB-backed result and currency accounting.
+ // Touch interaction regression: tap twice toggles the same card; a swipe
+ // across adjacent cards selects multiple distinct IDs, without server writes.
+ const touch=pages[1];
+ const touchView=await getView(touch,id);
+ await touch.bringToFront();
+ const handIds=touchView.game.hand;
+ assert(handIds.length>=3);
+ const a=touch.locator('#hand [data-card="'+handIds[0]+'"]');
+ await a.tap();
+ assert.equal(await a.evaluate(el=>el.classList.contains('selected')),true,'First tap must select');
+ await a.tap();
+ assert.equal(await a.evaluate(el=>el.classList.contains('selected')),false,'Second tap must deselect');
+ const cardBoxes=await touch.locator('#hand [data-card]').evaluateAll(nodes=>
+  nodes.slice(0,3).map(el=>{const b=el.getBoundingClientRect();return{x:b.left+b.width/2,y:b.top+b.height/2,id:Number(el.dataset.card)}}));
+ assert.equal(cardBoxes.length,3);
+ await touch.evaluate(points=>{
+  const hand=document.querySelector('#hand');
+  const make=(type,p)=>new PointerEvent(type,{bubbles:true,cancelable:true,
+   pointerId:61,pointerType:'touch',isPrimary:true,clientX:p.x,clientY:p.y});
+  hand.dispatchEvent(make('pointerdown',points[0]));
+  hand.dispatchEvent(make('pointermove',points[1]));
+  hand.dispatchEvent(make('pointermove',points[2]));
+  hand.dispatchEvent(make('pointerup',points[2]));
+ },cardBoxes);
+ const selectedSwipe=await touch.locator('#hand .selected').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.card)));
+ assert(selectedSwipe.length>=2,'Swipe must select at least two real hand cards');
+ assert(selectedSwipe.every(card=>handIds.includes(card)),'Gesture cannot select another player card');
+ await touch.locator('#clear').click({force:true});
+ assert.equal(await touch.locator('#hand .selected').count(),0,'Clear removes gesture selection');
+ console.log('PASS: mobile touch tap toggle, multi-card swipe, and clear via live Chromium UI');
+
  const stake=next[0].bet;
  const initialBalances=await Promise.all(pages.map(profileFromPage));
  assert(initialBalances.every(u=>u.coins===10000-stake),'Each player escrows one stake');
