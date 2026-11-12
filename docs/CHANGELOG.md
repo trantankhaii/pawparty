@@ -1,5 +1,6 @@
 # Changelog
 ## 0.9.5 stabilization — in progress, not released
+- Disabled reward-ad coin claims until completion can be verified server-side; browser callbacks and elapsed-time tickets are player-controlled. Added integration coverage proving begin/claim cannot change a wallet even when ad environment flags are set.
 - Audited actual GitHub main 42ab435 instead of obsolete 0.6 local files.
 - Recorded production health/config evidence and distinguished mocks from real integration.
 - Added project/design/architecture/roadmap/QA documents.
@@ -12,3 +13,4 @@
 - Per-match skill action receipts survive public event-buffer eviction.
 - Fixed online DOM fixture and assertions so render failures cannot report a false pass.
 - Full-source syntax runner, isolated test runner and 10,000-game simulation build gate.
+
