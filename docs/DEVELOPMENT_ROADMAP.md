@@ -34,3 +34,7 @@ Completed on stabilization PR #8: reconnect UI state from authenticated legacy-r
 
 ## Chromium gate milestone — 2026-11-12
 Local browser E2E with four Chromium contexts and isolated MongoDB passes, including desktop owner reload, mobile-viewport same-room invitation reload and single opening move. Node 22/24 CI run 43154856215 green. Next: Meta OAuth staging environment, non-mocked WebGL performance on target phones, full UI match to settlement in the browser, network interruption/restart, AFK and request retry. Phase 1 remains open.
+
+
+## Full-browser match and network reconnect milestone — 2026-11-12
+Done in stabilization PR #8: four independent Chromium UI clients can finish a complete human-played match and start a rematch; tests validate settlement, wallet stake invariants and the previous-winner opener (run 43173836888). Playwright offline one-client/online recovery while another human makes a move is green (run 43174471761). Scene WebGL is isolated in this test only; no physical-device graphics claim. Next highest priority: Facebook-authenticated staging E2E, genuine phone WebGL/touch UX, server restart / AFK / slow network and MongoDB Atlas failover; keep production blocked until the separate release gates pass.

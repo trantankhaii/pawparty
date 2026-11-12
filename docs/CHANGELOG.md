@@ -33,3 +33,10 @@
 - Added regression tests for focus, visibility and same/different invite URLs; bumped online.js cache version.
 - Added Playwright Chromium desktop/mobile-emulation UI + network E2E backed by isolated MongoDB. Real UI creates/joins a 4-seat room, plays a card and restores both owner and invited participant after reload. GPU rendering is isolated in this test only.
 - Node 22 and 24 CI passed run 43154856215; 13 suites, 10,000 simulations and real-driver Mongo concurrency tests also passed. No production release.
+
+
+### 2026-11-12 — complete real-browser match and reconnect (unreleased)
+- Extended tests/browser-e2e.cjs: four human browser contexts play a complete Tiến Lên round through real UI controls, settle the wallet once and start a properly debited rematch, with original winner opening.
+- Test one Chromium context truly offline while another live player makes a move, then reconnect and verify server revision and room identity.
+- online.js now reports successful recovery after transient network failure instead of permanently showing a stale retry error; added browser online-event refresh and dedicated mocked regression, bumped online.js script cache version.
+- Node 22/24, 13 suites, 10,000 simulations and MongoDB/Chromium E2E green in runs 43173836888 and 43174471761. All changes remain in stabilization Draft PR #8, not production.
