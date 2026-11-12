@@ -314,6 +314,19 @@ async function main(){
  // Continue the very same online room through human-vs-human settlement, not
  // merely a single accepted opening move. Use the real button listeners, then
  // verify the authoritative MongoDB-backed result and currency accounting.
+ // A background room poll must not tear down the hand DOM: the gesture
+ // controller depends on stable touch targets and pointer capture.
+ const stablePage=pages[1];
+ const nodeStableBefore=await stablePage.evaluate(()=>{
+  const card=document.querySelector('#hand [data-card]');
+  window.__pawCardStableRef=card;
+  return Number(card.dataset.card);
+ });
+ await stablePage.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await untilPage(stablePage,()=>document.querySelector('#hand [data-card]')===window.__pawCardStableRef,null,12000);
+ assert.equal(await stablePage.evaluate(()=>document.querySelector('#hand [data-card]')===window.__pawCardStableRef),true,
+  'Polling unchanged hand must retain card DOM identity');
+ assert.equal(typeof nodeStableBefore,'number');
  // Touch interaction regression: tap twice toggles the same card; a swipe
  // across adjacent cards selects multiple distinct IDs, without server writes.
  const touch=pages[1];
