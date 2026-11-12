@@ -22,7 +22,7 @@ Baseline: GitHub main 42ab435f970263557205540f3579635b301281bc, package 0.9.4.
 
 ## Priority defects / gaps
 P1: online selection remains after opponent swap/water changes own hand; stale cards may be submitted. Reproduce with controlled API snapshots.
-P1: rewarded ads claims trust elapsed time + client ticket, not provider completion. A script can claim without watching. Do not certify production economy.
+P1: rewarded ads claims previously trusted elapsed time + client ticket, not provider completion. Fixed in this branch by disabling ad rewards server-side and hiding the client entry point until a server-verifiable provider callback is available. No coin reward can currently be claimed from the browser.
 P1: online DOM test has missing classList/dataset methods; code catches render error, yet test reports success after only checking visibility.
 P1: bot rematches skip instant-win checking whereas online beginRound checks every deal.
 P1: no real Mongo concurrency/rollback tests or real Facebook end-to-end evidence.
@@ -35,4 +35,5 @@ P2: skill dedup lives only in last 30 events; play retries rejected by revision,
 No secrets read or stored. Production data untouched.
 
 ## Cycle resolution
-Stale-selection, bot rematch instant wins, false-positive DOM fixture and skill receipt expiry corrected with regressions. Candidate generation optimized with exact equivalence testing. Real Mongo initialization and Facebook config are now confirmed by production read-only smoke; earlier access/setup blocker is historical, not evidence that production is still unconfigured. Remaining P1 economy and real integration gates are open.
+Stale-selection, bot rematch instant wins, false-positive DOM fixture, skill receipt expiry, and unverified ad rewards corrected with regressions. Candidate generation optimized with exact equivalence testing. Real Mongo initialization and Facebook config are now confirmed by production read-only smoke; earlier access/setup blocker is historical, not evidence that production is still unconfigured. Real Mongo concurrency and Facebook sign-in remain unverified.
+
