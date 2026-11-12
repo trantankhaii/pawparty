@@ -22,6 +22,7 @@ const state={T:{Mesh},cardGeo:{},material:id=>({id}),addFlame(){},fan,
 const fn=vm.runInNewContext('('+source.slice(begin,end).trim().replace(/^function sync/,'function')+')',state);
 fn([1,2,3],[1]);
 assert.equal(allocations,3);
+assert.deepEqual(fan.children.map(m=>m.position.x),[-0.27,0,0.27], 'Fan positions must remain spread across X');
 const before=[...fan.children];
 fn([1,2,3],[1,2]);
 assert.equal(allocations,3,'Selecting another card must not allocate any GPU mesh');
@@ -29,6 +30,7 @@ assert(before.every((mesh,i)=>mesh===fan.children[i]),'Selecting another card mu
 assert(state.handSelected.has(2),'Selection must be updated');
 fn([2,3,4],[3]);
 assert.equal(allocations,4,'A new hand card must allocate exactly one mesh');
+assert.deepEqual(fan.children.map(m=>m.position.x),[-0.27,0,0.27], 'Reconciled fan positions must stay spread');
 assert.strictEqual(fan.children[0],before[1],'Unchanged card mesh must survive hand update');
 assert.strictEqual(fan.children[1],before[2],'Second unchanged card mesh must survive hand update');
 fn([2,3,4],[3]);
