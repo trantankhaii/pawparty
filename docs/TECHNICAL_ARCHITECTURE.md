@@ -6,8 +6,11 @@ Collections: users, rooms, extraTables, inventories, shopTransactions, facebookS
 ## Realtime decision
 Keep HTTP polling for stabilization. State is durable, not in Vercel memory. Timeouts advance on requests, so all-disconnected tables pause. Do not introduce WebSocket server inside a request function or paid infrastructure. Measure polling traffic and p95 response before choosing a persistent realtime host; retain Mongo authoritative transactions and replayable commands if transport changes.
 ## Verification layers
-Unit: rules/game/skills. Contract: fake DOM and mock Mongo (not integration with actual driver). Needed next: disposable replica-set database, parallel clients, rollback/reconnect/idempotency; then authenticated preview browser.
+Unit: rules/game/skills. Contract: fake DOM and mock Mongo (not integration with actual driver). CI now runs the actual MongoDB driver against a disposable local replica set and tests parallel clients, settlement and rematch. Needed next: Atlas failover/rollback, browser reconnect across devices, authenticated Facebook preview.
 ## Release controls
-Work on feature branch; preview only. No production promotion until required real DB/auth/multi-client gates pass. Secrets stay in environment. No destructive migrations. Existing app auth behavior preserved.
+Work on feature branch; preview only. No production promotion until required real DB/auth/multi-client gates pass. Secrets stay in environment. No destructive migrations. Production Vercel requires AUTH_MODE=facebook and fails closed otherwise; preview may use guest accounts for isolated testing.
 ## Repository provenance
 Local snapshot based on remote 42ab435. Publish changed files onto remote base tree, never push unrelated local snapshot history or replace entire remote tree.
+
+## Observed environments on 2026-11-12
+Production /api/health reports database ready with Facebook auth. The latest preview reports guest auth with Facebook unconfigured and a separately named preview database. Vercel READY is not proof of Facebook end-to-end behavior. Production fails startup if AUTH_MODE is not facebook.

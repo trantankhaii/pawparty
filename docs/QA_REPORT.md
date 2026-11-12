@@ -1,7 +1,7 @@
 # QA report — 2026-11-11
 Baseline Node v24.22.1: all 10 existing *test.cjs suites exit 0 (mock/unit tests).
 Production read-only smoke: /api/health HTTP 200 database ready + facebook auth; /api/auth/config HTTP 200 required/configured true.
-No real OAuth login, Mongo transaction/concurrency, mobile hardware, load, FPS or browser play test performed this cycle yet.
+Initial audit did not include real MongoDB; updated 2026-11-12 CI evidence below does. OAuth, mobile hardware, load, FPS and browser play remain unverified.
 Final local gate passed: 50 JavaScript modules syntax-checked, 12 suites passed, 10,000 seeded simulations passed, 24 public assets built. Unit/contract test success is not staging or production verification.
 
 ## Regression evidence
@@ -10,4 +10,15 @@ Final local gate passed: 50 JavaScript modules syntax-checked, 12 suites passed,
 - Bot rematch fixture: immediate instant winner, exact +300 per win, duplicate start does not re-credit.
 - rules-test: 4,864 candidate lists exactly equal independent legacy oracle, including unsorted hands and order.
 - simulation-test: 10,000 seeded deals, 447,008 moves, 9,149 hide/boxing activations, 307 instant wins; longest ordinary match 78 moves. 52-card conservation checked after mutations. 10.352 seconds on Node v24.22.1. Full result: evidence/simulation.json. Other four skills covered by existing unit tests, not the 10k skill scheduler.
-- No FPS, real device, real OAuth, load or actual Mongo transaction claim is made.
+- No FPS, real device, real OAuth, load or Atlas transaction claim is made; local MongoDB transaction results follow.
+
+
+## 2026-11-12: real database verification
+- GitHub Actions run 43146941036 passed on both Node.js 22 and Node.js 24. Full standard unit, build and 10,000-seeded-game gates also pass.
+- Dedicated real-mongo-test.cjs runs on a disposable localhost MongoDB 7 single-member replica set using the actual mongodb driver and transactions, not a mock. A random test database is created and deleted by the test.
+- Five guest accounts; concurrent fourth-seat joins accept exactly one of two applicants. Room ownership and four player escrows are conserved.
+- Two identical parallel play actions admit exactly one mutation. The server continues through a full four-person match, preserves 52 unique cards, pays winner once, resumes room state after simulated client-memory loss and begins a rematch with previous winner opening.
+- Two concurrent duplicate purchase commands return one receipt with exactly one debit and one unlock.
+- Production auth is fail-closed: VERCEL_ENV=production with AUTH_MODE=guest returns 503, preventing guest registration. GitHub Actions run 43146941036 includes this regression.
+- Live read-only smoke on 2026-11-12: production database ready and authMode=facebook. Latest preview database ready but authMode=guest and Facebook configured=false.
+- Limitations: single-node local MongoDB is not Atlas staging; client state reacquisition over API is not a real browser refresh; no real Meta OAuth, four-device live match, packet loss, FPS, WebGL or production deployment of this branch has been verified.

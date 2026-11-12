@@ -9,7 +9,7 @@
 
 ## Next priority
 - Verified rewarded-ad completion; never equate timer with watching.
-- Real Mongo replica-set integration and concurrent transactions.
+- Atlas staging verification and database failover/rollback (local MongoDB replica-set CI now passes).
 - Real Facebook login + two browser sessions + room completion.
 - Offline bot practice without auth or server coin changes.
 - Durable action receipts, room expiry/refunds, 2–4 seat readiness, AFK and server clock UI.
@@ -20,8 +20,11 @@
 - Ranked, daily challenges, tournaments only after foundational gates.
 
 ## Phases and release gate
-Phase 1 is NOT complete until a full bot and multiplayer match passes in actual test environment. Later phases follow user brief: experience → content → ecosystem → optimization → production.
+Phase 1 is NOT complete until a full bot and multiplayer match passes in real staging browsers/devices with verified Facebook OAuth; local MongoDB server-handler full match now passes. Later phases follow user brief: experience → content → ecosystem → optimization → production.
 No estimated completion percentages. Each item tracks Implemented / Tested / Integrated / Staging Verified / Production Verified independently.
 
 ## Cycle completed locally
 Items 1–5 of this stabilization cycle are implemented and tested; see QA_REPORT.md. Feature branch/preview is the publication step. Phase 1 remains open. Proposed mode/skill evaluations are in MODE_PROPOSALS.md and SKILL_PROPOSALS.md.
+
+## 2026-11-12 milestone
+Local replica-set concurrency, server-side match completion and rematch are passing in both CI Node versions. Next priority: configure an isolated Facebook-enabled preview, verify Meta callback and two independent real browsers; validate Atlas transactions under network loss and real mobile performance. Phase 1 remains open.

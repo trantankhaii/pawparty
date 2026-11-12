@@ -25,7 +25,7 @@ P1: online selection remains after opponent swap/water changes own hand; stale c
 P1: rewarded ads claims previously trusted elapsed time + client ticket, not provider completion. Fixed in this branch by disabling ad rewards server-side and hiding the client entry point until a server-verifiable provider callback is available. No coin reward can currently be claimed from the browser.
 P1: online DOM test has missing classList/dataset methods; code catches render error, yet test reports success after only checking visibility.
 P1: bot rematches skip instant-win checking whereas online beginRound checks every deal.
-P1: no real Mongo concurrency/rollback tests or real Facebook end-to-end evidence.
+P1: local real-Mongo joins, plays and purchases now pass in CI; real Atlas failover/rollback and Facebook OAuth remain unverified.
 P2: exhaustive choices generation makes large simulation and mobile hints costly.
 P2: same-origin POST check absent Origin accepted; OAuth state not persisted one-use; deletion not transactional and ignores extra-table/bot participation. Security review needed.
 P2: room GET opens transaction even on ordinary poll; 1.2s room polling plus profile request, latency/cost not measured.
@@ -35,5 +35,17 @@ P2: skill dedup lives only in last 30 events; play retries rejected by revision,
 No secrets read or stored. Production data untouched.
 
 ## Cycle resolution
-Stale-selection, bot rematch instant wins, false-positive DOM fixture, skill receipt expiry, and unverified ad rewards corrected with regressions. Candidate generation optimized with exact equivalence testing. Real Mongo initialization and Facebook config are now confirmed by production read-only smoke; earlier access/setup blocker is historical, not evidence that production is still unconfigured. Real Mongo concurrency and Facebook sign-in remain unverified.
+Stale-selection, bot rematch instant wins, false-positive DOM fixture, skill receipt expiry, and unverified ad rewards corrected with regressions. Candidate generation optimized with exact equivalence testing. Real Mongo initialization and Facebook config are now confirmed by production read-only smoke; earlier access/setup blocker is historical, not evidence that production is still unconfigured. MongoDB local replica-set concurrency now passes CI; real Atlas concurrency and Facebook sign-in remain unverified.
 
+
+## 2026-11-12 findings
+
+## 2026-11-12: real database verification
+- GitHub Actions run 43146941036 passed on both Node.js 22 and Node.js 24. Full standard unit, build and 10,000-seeded-game gates also pass.
+- Dedicated real-mongo-test.cjs runs on a disposable localhost MongoDB 7 single-member replica set using the actual mongodb driver and transactions, not a mock. A random test database is created and deleted by the test.
+- Five guest accounts; concurrent fourth-seat joins accept exactly one of two applicants. Room ownership and four player escrows are conserved.
+- Two identical parallel play actions admit exactly one mutation. The server continues through a full four-person match, preserves 52 unique cards, pays winner once, resumes room state after simulated client-memory loss and begins a rematch with previous winner opening.
+- Two concurrent duplicate purchase commands return one receipt with exactly one debit and one unlock.
+- Production auth is fail-closed: VERCEL_ENV=production with AUTH_MODE=guest returns 503, preventing guest registration. GitHub Actions run 43146941036 includes this regression.
+- Live read-only smoke on 2026-11-12: production database ready and authMode=facebook. Latest preview database ready but authMode=guest and Facebook configured=false.
+- Limitations: single-node local MongoDB is not Atlas staging; client state reacquisition over API is not a real browser refresh; no real Meta OAuth, four-device live match, packet loss, FPS, WebGL or production deployment of this branch has been verified.

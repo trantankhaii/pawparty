@@ -14,3 +14,9 @@
 - Fixed online DOM fixture and assertions so render failures cannot report a false pass.
 - Full-source syntax runner, isolated test runner and 10,000-game simulation build gate.
 
+
+## 2026-11-12 unreleased CI and auth safeguards
+- Real MongoDB local replica-set integration suite: concurrent room joins and plays, completed match, simulated HTTP room recovery, rematch, double-purchase receipts and wallet accounting.
+- CI workflow provisions temporary MongoDB 7; Node 22/24 green in run 43146941036.
+- Production refuses to start when AUTH_MODE is absent or differs from facebook. Preview guest remains a supported isolated test configuration.
+- No production changes, destructive migrations or paid services.

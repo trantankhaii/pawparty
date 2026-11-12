@@ -15,6 +15,9 @@ Node 22 hoặc 24. Cài thư viện với npm install. Sao chép .env.example th
 Chưa có luyện tập offline: bot cũng dùng API, tài khoản và xu server. Tiến lên cần 4 ghế; ván đầu mở bằng 3♠, chơi lại người thắng mở. Ruleset pawparty-legacy-v1 chưa tính thối/cóng. Không đổi xu ra tiền.
 
 ## Trạng thái phát hành
-Production có kết nối MongoDB và cấu hình Facebook theo smoke test chỉ đọc ngày 2026-11-11. Đây không phải xác nhận đăng nhập Meta thật, giao dịch đồng thời hay trận nhiều thiết bị. Nhánh stabilization chưa chứng nhận production; không merge trước khi đạt điều kiện trong docs/QA_TEST_PLAN.md.
+Production có kết nối MongoDB và chế độ Facebook theo kiểm tra chỉ đọc ngày 2026-11-12. MongoDB cục bộ đã vượt kiểm thử giao dịch đồng thời và ván đầy đủ trong CI. Facebook OAuth thật, giao dịch Atlas khi lỗi mạng và 4 thiết bị cùng phòng vẫn chưa được xác minh. Nhánh stabilization chưa chứng nhận production; không merge trước khi đạt điều kiện trong docs/QA_TEST_PLAN.md.
 
 docs/MODE_PROPOSALS.md và SKILL_PROPOSALS.md chỉ là thiết kế, chưa phải tính năng dùng được.
+
+## CI với MongoDB thật
+GitHub Actions chạy trên Node.js 22/24, tự tạo một MongoDB 7 replica set cục bộ và thực hiện real-mongo-test.cjs. Kiểm thử bao gồm tranh ghế thứ tư, đánh trùng lượt, ván 4 người hoàn chỉnh, lấy lại phòng qua API, tái đấu và giao dịch xu đồng thời. Bản thử nghiệm vẫn chưa thay thế việc chơi bằng bốn trình duyệt thật với Facebook Login.
