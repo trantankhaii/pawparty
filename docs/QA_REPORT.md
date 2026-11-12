@@ -22,3 +22,12 @@ Final local gate passed: 50 JavaScript modules syntax-checked, 12 suites passed,
 - Production auth is fail-closed: VERCEL_ENV=production with AUTH_MODE=guest returns 503, preventing guest registration. GitHub Actions run 43146941036 includes this regression.
 - Live read-only smoke on 2026-11-12: production database ready and authMode=facebook. Latest preview database ready but authMode=guest and Facebook configured=false.
 - Limitations: single-node local MongoDB is not Atlas staging; client state reacquisition over API is not a real browser refresh; no real Meta OAuth, four-device live match, packet loss, FPS, WebGL or production deployment of this branch has been verified.
+
+## 2026-11-12 — Browser-state room recovery contract
+- Source change: online.js now reconstructs the active 12-character legacy room from the authenticated /api/me.active and /api/room snapshot after a page reload. The browser stores no independent authoritative card state.
+- Explicit room invitation URLs, extra-table links and existing extra-table sessions skip automatic recovery. Repeated overlapping resume requests do not initialize the UI twice.
+- New online-resume-test.cjs passes on Node.js 22 and 24: guest-token and Facebook-cookie-style API calls, waiting/playing/finished room rendering, room controls, no guest registration, no create-room request, anonymous/no-active handling, invite precedence and single-flight race prevention.
+- GitHub Actions run 43148448566: SUCCESS on Node 22 and Node 24, 13 unit/contract suites, full build, 10,000 seeded game simulations and real local MongoDB transaction integration.
+- Preview for commit eb0bea55bb8227b3ddaa15460dd99e15adf6fbeb: Vercel READY; health 200 database ready, authMode guest; auth config required=false configured=false. Production read-only health: authMode facebook and database ready.
+- Test fixture uses a simulated DOM and authenticated HTTP responses; actual page reload, cookie behavior in Chrome/Safari, four real clients and Meta OAuth remain **not verified**. Do not confuse mocked browser controls with an end-to-end device test.
+- No production deployment was requested or performed.

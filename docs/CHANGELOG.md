@@ -20,3 +20,9 @@
 - CI workflow provisions temporary MongoDB 7; Node 22/24 green in run 43146941036.
 - Production refuses to start when AUTH_MODE is absent or differs from facebook. Preview guest remains a supported isolated test configuration.
 - No production changes, destructive migrations or paid services.
+
+### 2026-11-12 — online recovery (unreleased)
+- Recover in-progress online room after reload via authenticated /api/me and /api/room, including waiting and completed/rematch phases.
+- Preserve explicit invite URLs and extra-table sessions; reject duplicate concurrent restore attempts.
+- Added independent online-resume-test.cjs for guest and Facebook cookie behavior, rendering, anonymous session, invite precedence and race protection.
+- Updated browser script version to avoid cached old online.js. CI run 43148448566 passed Node 22/24 with 13 suites and all MongoDB/simulation gates.

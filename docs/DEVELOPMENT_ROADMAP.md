@@ -28,3 +28,6 @@ Items 1–5 of this stabilization cycle are implemented and tested; see QA_REPOR
 
 ## 2026-11-12 milestone
 Local replica-set concurrency, server-side match completion and rematch are passing in both CI Node versions. Next priority: configure an isolated Facebook-enabled preview, verify Meta callback and two independent real browsers; validate Atlas transactions under network loss and real mobile performance. Phase 1 remains open.
+
+## Resume milestone — 2026-11-12
+Completed on stabilization PR #8: reconnect UI state from authenticated legacy-room API, safely skip explicit invitations and extra-table sessions, test guest/Facebook paths. CI passed (run 43148448566). Next gate is actual two-browser/phone refresh during a live match with Facebook Login and staging Atlas; also test real network drops, timeout/AFK and reconnect after server restart. Stay in Phase 1 and keep PR in draft.

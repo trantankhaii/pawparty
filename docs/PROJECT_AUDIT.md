@@ -49,3 +49,6 @@ Stale-selection, bot rematch instant wins, false-positive DOM fixture, skill rec
 - Production auth is fail-closed: VERCEL_ENV=production with AUTH_MODE=guest returns 503, preventing guest registration. GitHub Actions run 43146941036 includes this regression.
 - Live read-only smoke on 2026-11-12: production database ready and authMode=facebook. Latest preview database ready but authMode=guest and Facebook configured=false.
 - Limitations: single-node local MongoDB is not Atlas staging; client state reacquisition over API is not a real browser refresh; no real Meta OAuth, four-device live match, packet loss, FPS, WebGL or production deployment of this branch has been verified.
+
+## Reload recovery addendum — 2026-11-12
+The online.js in-memory room was null after a reload despite the persisted guest token or existing Facebook cookie. The authoritative MongoDB room could already be fetched from /api/me.active plus /api/room. The stabilization branch now restores it automatically when appropriate. A dedicated DOM contract test passed in CI; no physical device or Meta OAuth browser proof yet. PR #9 independently proposed a similar fix, so avoid merging two copies without reviewing overlap.

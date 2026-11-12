@@ -8,3 +8,6 @@ Completed in local MongoDB CI: concurrent last-seat joins, double purchase, stal
 
 ## Real MongoDB test gate
 Run real-mongo-test.cjs only with a disposable localhost replica-set on port 27017. The test rejects remote URIs, uses randomized database names, drops its own test data and is excluded from the ordinary wildcard unit runner. CI provisions MongoDB 7 on the runner. Never point this test at production or preview data.
+
+## Browser restore gate
+Automated online-resume-test.cjs covers room-state restoration on a simulated DOM, session handling, correct waiting/playing/finished views and invitation precedence. Before release, exercise Playwright or real Chrome sessions with a configured isolated Facebook staging environment: create/join a four-player room, refresh one participant, verify identical revision and secret hand, advance turns, disconnect/reconnect, leave/rematch, and confirm no new accounts or duplicate wagers. Record actual environment, steps and logs.
