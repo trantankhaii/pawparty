@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Paw Party — Hội bài bất ổn</title><link rel="stylesheet" href="style.css?v=100"><link rel="stylesheet" href="mobile.css?v=101"><body>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Paw Party — Hội bài bất ổn</title><link rel="stylesheet" href="style.css?v=111"><link rel="stylesheet" href="mobile.css?v=112"><body>
 <div id="fbGate" class="fb-auth-gate" hidden role="dialog" aria-modal="true" aria-labelledby="fbGateTitle">
  <div class="fb-auth-card">
   <div class="fb-auth-logo">♣</div><span class="eyebrow">PAW PARTY · FACEBOOK</span>
@@ -9,19 +9,19 @@
   <small>Chỉ sử dụng Facebook Login chính thức. Paw Party không hỏi mật khẩu Facebook.</small><a href="/privacy.html" target="_blank" rel="noopener noreferrer">Chính sách quyền riêng tư</a>
  </div>
 </div>
-<header><a class="brand" href="./">♣ PAW<span>PARTY</span></a><span class="pill">THẦN BÀI • V9.4</span><div class="lobby-nav"><button type="button" id="shopOpen">🛍 Cửa hàng</button><button type="button" id="deckOpen">🃏 Bộ Thần Bài</button></div><div class="fb-profile" id="fbProfile" hidden>
+<header><a class="brand" href="./">♣ PAW<span>PARTY</span></a><span class="pill">THẦN BÀI • V10.0</span><div class="lobby-nav"><button type="button" id="shopOpen">🛍 Cửa hàng</button><button type="button" id="deckOpen">🃏 Bộ Thần Bài</button></div><div class="fb-profile" id="fbProfile" hidden>
  <img id="fbAvatar" alt="" hidden><button type="button" id="fbFriendsOpen">👥 Bạn bè</button>
  <strong id="fbName"></strong><button type="button" id="fbLogout">Đăng xuất</button>
 </div><div class="wallet">🪙 <b id="coins">10.000</b><small> XU VUI VẺ</small></div></header>
 <main id="lobby" class="v8-lobby">
 <section class="lobby-hero">
   <div class="hero-copy">
-    <span class="eyebrow">WELCOME TO THE COPPER PAW SALOON · V9.3</span>
+    <span class="eyebrow">WELCOME TO THE COPPER PAW SALOON · V10.0</span>
     <h1>HỘI BÀI<br><em>BẤT ỔN.</em></h1>
     <p>Vào quán bar của các boss. Chọn ghế, đánh bài, tung chiêu và chặt heo giữa những pha cà khịa không hồi kết.</p>
     <div class="lobby-cta">
       <button type="button" id="online" class="primary btn-online">🌐 Chơi online <span>↗</span></button>
-      <button type="button" id="quick" class="btn-secondary">⚡ Chơi ngay với bot</button>
+      <button type="button" id="quick" class="btn-secondary">⚡ Chơi ngay với bot</button><button type="button" id="puzzleOpen" class="btn-puzzle">🧩 Thử thách thế bài <span class="new-label">MỚI</span></button>
     </div>
     <div class="hero-highlights"><span>♣ 4 NGƯỜI / BÀN</span><span>✦ TƯƠNG TÁC 3D</span><span>🤠 QUÁN SALOON CAO BỒI</span></div>
   </div>
@@ -34,12 +34,43 @@
     <span class="stage-sticker">“Tôi chỉ chơi vui thôi!”</span>
   </div>
 </section>
+<section class="mode-showcase" aria-labelledby="modeShowcaseHeading">
+ <div class="mode-showcase-heading"><div><span class="eyebrow">CHỌN CÁCH CHƠI · PAW PARTY V10</span><h2 id="modeShowcaseHeading">Tất cả chế độ chơi</h2><p>Chọn thẳng một chế độ để tạo bàn, hoặc thử thách trí tuệ mà không cần cược xu.</p></div><span class="mode-showcase-count">8 TRẢI NGHIỆM</span></div>
+ <div class="mode-grid">
+  <article class="mode-tile mode-tile-feature"><div class="mode-tile-top"><span class="mode-glyph">🧩</span><span class="mode-tag mode-tag-new">MỚI · 5 MÀN</span></div><h3>Thử thách thế bài</h3><p>5 câu đố chiến thuật. Chặt heo, giữ quân chủ lực và thoát bẫy tứ quý. Có gợi ý và mở khóa chương.</p><div class="mode-footer"><small>SOLO · KHÔNG CƯỢC</small><button type="button" data-launch-mode="puzzle">Vào thử thách →</button></div></article>
+  <article class="mode-tile mode-tile-classic"><div class="mode-tile-top"><span class="mode-glyph">♣️</span><span class="mode-tag">4 NGƯỜI</span></div><h3>Tiến lên chuẩn</h3><p>Đấu trí theo luật Tiến lên miền Nam; không có Thần Bài và chiêu thức.</p><div class="mode-footer"><small>ONLINE · 4 GHẾ</small><button type="button" data-launch-mode="classic">Tạo bàn →</button></div></article>
+  <article class="mode-tile mode-tile-skill"><div class="mode-tile-top"><span class="mode-glyph">✨</span><span class="mode-tag">THẦN BÀI</span></div><h3>Thần Bài đại chiến</h3><p>Đấu Tiến lên với kỹ năng đã trang bị và các pha lật kèo đặc biệt.</p><div class="mode-footer"><small>ONLINE · KỸ NĂNG</small><button type="button" data-launch-mode="skill">Tạo bàn →</button></div></article>
+  <article class="mode-tile"><div class="mode-tile-top"><span class="mode-glyph">🎲</span><span class="mode-tag">PARTY</span></div><h3>Tài Xỉu</h3><p>Chọn Tài hoặc Xỉu, hồi hộp đợi mở bầu xúc xắc 3D.</p><div class="mode-footer"><small>ONLINE</small><button type="button" data-launch-mode="dice">Tạo bàn →</button></div></article>
+  <article class="mode-tile"><div class="mode-tile-top"><span class="mode-glyph">🏇</span><span class="mode-tag">ĐƯỜNG ĐUA</span></div><h3>Đua ngựa</h3><p>Chọn chiến mã và theo dõi cuộc đua ngay trên bàn 3D.</p><div class="mode-footer"><small>ONLINE</small><button type="button" data-launch-mode="race">Tạo bàn →</button></div></article>
+  <article class="mode-tile"><div class="mode-tile-top"><span class="mode-glyph">♠️</span><span class="mode-tag">CHIẾN THUẬT</span></div><h3>Poker Texas</h3><p>Hold’em với hành động theo, tố, bỏ bài và chia pot khi hòa.</p><div class="mode-footer"><small>ONLINE</small><button type="button" data-launch-mode="poker">Tạo bàn →</button></div></article>
+  <article class="mode-tile"><div class="mode-tile-top"><span class="mode-glyph">🂡</span><span class="mode-tag">21 ĐIỂM</span></div><h3>Xì dách</h3><p>Rút bài hoặc dừng đúng lúc để thắng nhà cái.</p><div class="mode-footer"><small>ONLINE</small><button type="button" data-launch-mode="blackjack">Tạo bàn →</button></div></article>
+  <article class="mode-tile"><div class="mode-tile-top"><span class="mode-glyph">♥️</span><span class="mode-tag">ĐỐI ĐẦU</span></div><h3>Baccarat</h3><p>Chọn Player, Banker hoặc Hòa và xem kết quả ngay trên bàn.</p><div class="mode-footer"><small>ONLINE</small><button type="button" data-launch-mode="baccarat">Tạo bàn →</button></div></article>
+ </div>
+</section>
 <section class="lobby-dashboard">
   <div class="dashboard-panel"><div class="panel-heading"><span class="eyebrow">BÀN CỦA BẠN</span><h2>Chọn nhân vật</h2></div><p>Nhân vật bạn chọn sẽ đại diện trong các ván chơi với bot.</p><div id="avatars"></div><button type="button" id="create" class="subtle-cta">＋ Tạo bàn riêng với bot</button></div>
-  <div class="dashboard-panel"><div class="panel-heading"><span class="eyebrow">CHƠI CÙNG BẠN BÈ</span><h2>Vào bàn online</h2></div><p>Xem danh sách phòng công khai, vào bằng mã mời hoặc tạo phòng của riêng bạn.</p><div class="dashboard-tip">🌟 Chơi nhanh để ghép bàn · Mỗi người một tài khoản khách riêng</div><button type="button" id="rewardAd" class="subtle-cta" hidden>Xem quảng cáo · +1.000 xu</button><span id="rewardAdNotice" role="status"></span><button type="button" id="openRoomDirectory" class="subtle-cta">⌕ Xem danh sách phòng</button></div>
+  <div class="dashboard-panel"><div class="panel-heading"><span class="eyebrow">CHƠI CÙNG BẠN BÈ</span><h2>Vào bàn online</h2></div><p>Xem danh sách phòng công khai, vào bằng mã mời hoặc tạo phòng của riêng bạn.</p><div class="dashboard-tip">🌟 Tạo phòng nhanh · Đăng nhập Facebook để chơi cùng bạn bè</div><button type="button" id="rewardAd" class="subtle-cta" hidden>Xem quảng cáo · +1.000 xu</button><span id="rewardAdNotice" role="status"></span><button type="button" id="openRoomDirectory" class="subtle-cta">⌕ Xem danh sách phòng</button></div>
   <div class="dashboard-panel"><div class="panel-heading"><span class="eyebrow">LUẬT CHƠI</span><h2>Tiến lên miền Nam</h2></div><p>Đánh lẻ, đôi, sám, sảnh, tứ quý và đôi thông. Chạm trực tiếp vào những lá trên tay để chọn bộ.</p><div class="dashboard-tip">♥ Heo cơ · ⚡ Đôi thông · 👑 Tứ quý · ✨ Sảnh dài</div></div>
 </section>
 </main>
+<section id="puzzleArena" class="puzzle-arena" hidden aria-label="Thử thách thế bài">
+ <div class="puzzle-saloon-glow" aria-hidden="true"></div>
+ <header class="puzzle-toolbar"><div class="puzzle-brand"><span class="puzzle-star">✦</span><div><small>PAW PARTY · SOLO ADVENTURE</small><strong>THỬ THÁCH THẾ BÀI</strong></div></div><button type="button" id="puzzleClose">← Về sảnh</button></header>
+ <div class="puzzle-layout">
+  <aside class="puzzle-side"><span class="eyebrow">HÀNH TRÌNH THẦN BÀI</span><h2>Phá giải 5 cửa ải</h2><p>Mỗi cửa ải có các nước đối thủ đã biết trước. Hãy chọn quân đúng để chặn toàn bộ mà không bị mắc kẹt.</p><div id="puzzleChapters" class="puzzle-chapters" aria-label="Chọn màn thử thách"></div><div class="puzzle-side-tip">💡 Mọi nước đánh được xác thực bằng chính luật Tiến lên trong game. Không mất xu, không nhận xu.</div></aside>
+  <main class="puzzle-table"><div class="puzzle-roundtop"><span id="puzzleTier" class="puzzle-tier">TẬP SỰ</span><span class="puzzle-wave-badge">CỬA ẢI <b id="puzzleProgress">1 / 2</b></span></div>
+   <h1 id="puzzleTitle">Tiếng súng mở màn</h1><p id="puzzleSubtitle" class="puzzle-subtitle"></p>
+   <div class="puzzle-opponent"><span class="puzzle-avatar" aria-hidden="true">🤠</span><div class="puzzle-opponent-body"><strong id="puzzleThreatName"></strong><p id="puzzleThreatLine"></p><div id="puzzleThreat" class="puzzle-cards puzzle-threat-cards" aria-label="Bộ bài đối thủ"></div></div></div>
+   <div class="puzzle-divider"><span>✦ CHỌN BỘ BÀI ĐỂ CHẶN ✦</span></div>
+   <div class="puzzle-hand-head"><strong>BÀI TRÊN TAY</strong><span id="puzzleDeckCount"></span></div>
+   <div id="puzzleHand" class="puzzle-cards puzzle-hand" aria-label="Chọn bài trực tiếp trên tay"></div>
+   <p id="puzzleSelection" class="puzzle-selection" aria-live="polite"></p>
+   <div class="puzzle-actions"><button type="button" id="puzzleHint" class="puzzle-secondary">💡 Gợi ý nước thắng</button><button type="button" id="puzzleClear" class="puzzle-secondary">Bỏ chọn</button><button type="button" id="puzzlePlay" class="puzzle-primary">⚔ ĐÁNH BỘ ĐÃ CHỌN</button></div>
+   <div id="puzzleMessage" class="puzzle-message" role="status" aria-live="polite"></div>
+   <div class="puzzle-bottom"><span id="puzzleHintCount">Chưa dùng gợi ý</span><div><button type="button" id="puzzleRetry">Thử lại</button><button type="button" id="puzzleNext" hidden>Màn tiếp theo →</button></div></div>
+  </main>
+ </div>
+</section>
 <section id="game" hidden><div id="scene"></div><div class="gamebar"><button id="leave">← Rời bàn</button><div><b id="roomTitle"></b><small id="stakeLabel"></small></div><div class="gameTools"><button type="button" id="musicToggle" aria-pressed="false" title="Bật hoặc tắt nhạc nền">🎵 Nhạc: Tắt</button><button type="button" id="soundSettings" aria-label="Âm lượng và cài đặt âm thanh" title="Cài đặt âm thanh">⚙</button><button id="invite">🔗 Mời bạn</button></div></div><div id="audioPanel" class="audio-panel" hidden><strong>Âm thanh quán bar</strong><label>Nhạc nền <input id="bgmVolume" type="range" min="0" max="100" value="22"></label><label>Hiệu ứng <input id="sfxVolume" type="range" min="0" max="100" value="35"></label><label>Đồ họa<select id="graphicsQuality"><option value="auto">Tự động</option><option value="low">Tiết kiệm pin</option><option value="high">Chất lượng cao</option><option value="max">Max HD · 1080p</option></select></label><button type="button" id="fullscreenToggle" aria-pressed="false">Toàn màn hình</button><p id="fullscreenNotice" role="status" hidden></p></div><button type="button" id="fullscreenPrompt" hidden>⛶ Toàn màn hình</button><div id="players"></div><div id="center"><span id="status"></span><div id="pile"></div><div id="tableComboLabel" aria-live="polite"></div></div><div id="fx"></div><div id="specialBanner" class="special-banner" aria-live="polite" hidden></div><div id="skillFxLayer" class="skill-fx-layer" aria-hidden="true"></div><label class="targetPicker">Mục tiêu <select id="target"><option value="1">Mèo Mưu Mẹo</option><option value="2">Heo Hóng Hớt</option><option value="3">Cún Cà Khịa</option></select></label><div id="netNotice" hidden role="status"></div><aside id="godHud" class="god-hud" hidden aria-label="Bộ Thần Bài đang trang bị"><div class="god-hud-heading"><strong>✦ THẦN BÀI</strong><span id="godHudStatus">Chạm thẻ để sử dụng</span><button type="button" id="godHudToggle" aria-label="Thu gọn bộ Thần Bài" aria-expanded="true" title="Thu gọn hoặc mở rộng">▴</button></div><div id="godHudCards" class="god-hud-cards"></div><div id="godTargetHint" class="god-target-hint" hidden></div><div id="godDestPicker" class="god-dest-picker" hidden></div><p id="godFeedback" role="status" aria-live="polite"></p></aside><div id="selectionInfo" aria-live="polite"></div><div id="hand" aria-label="Tay bài dự phòng khi không tải được 3D"></div><button type="button" id="onlineReady" class="primary" hidden>Sẵn sàng</button><div class="controls"><button id="hint">💡 Gợi ý</button><button id="clear">Bỏ chọn</button><button id="sort">↕ Xếp bài</button><button id="pass">Bỏ lượt</button><button class="primary" id="play">Đánh bộ đã chọn ↗</button></div><div id="log" aria-live="polite"></div></section>
 <dialog id="roomDialog"><form id="roomForm"><h2>Mở bàn tấu hài</h2><label>Tên bàn<input id="roomName" required maxlength="35" value="Hội bạn bất ổn"></label><label>Xu mỗi ván<input id="stake" type="number" value="100" min="10" max="3000" step="10" required></label><label>Mật khẩu<input id="password" type="password" maxlength="64" placeholder="Chỉ dùng khi có máy chủ phòng"></label><p>Bản thử hiện chơi với 3 bot trên thiết bị này. Mật khẩu và lời mời vào cùng phòng sẽ bật khi kết nối máy chủ.</p><button type="button" id="cancel">Hủy</button><button class="primary">Vào bàn</button></form></dialog>
 <section id="extraGame" hidden aria-label="Bàn chơi online">
@@ -90,7 +121,7 @@
  <button id="fbProfileDelete" type="button">Xóa tài khoản Paw Party</button><p id="fbProfileNotice"></p></details>
 </dialog>
 
-<script src="rules.js?v=105" defer></script><script src="ui.js?v=94" defer></script><script src="audio.js?v=99" defer></script><script src="saloon-npcs.js?v=94" defer></script><script src="saloon-scene.js?v=94" defer></script><script src="effects.js?v=94" defer></script><script src="scene.js?v=94" defer></script><script src="app.js?v=105" defer></script><script src="room-list.js?v=95" defer></script><script src="online.js?v=110" defer></script><script src="facebook-ui.js?v=94" defer></script><script src="costumes.js?v=94" defer></script><script src="characters.js?v=95" defer></script><script src="artwork.js?v=94" defer></script><script src="skill-fx.js?v=94" defer></script><script src="shop.js?v=94" defer></script><script src="god-cards.js?v=94" defer></script><script src="tables-scene.js?v=99" defer></script><script src="tables-ui.js?v=99" defer></script><script src="reward-ads.js?v=101" defer></script></body></html>
+<script src="rules.js?v=105" defer></script><script src="puzzle-core.js?v=100" defer></script><script src="ui.js?v=94" defer></script><script src="audio.js?v=99" defer></script><script src="saloon-npcs.js?v=94" defer></script><script src="saloon-scene.js?v=94" defer></script><script src="effects.js?v=94" defer></script><script src="scene.js?v=94" defer></script><script src="app.js?v=105" defer></script><script src="room-list.js?v=95" defer></script><script src="puzzle.js?v=100" defer></script><script src="online.js?v=110" defer></script><script src="facebook-ui.js?v=94" defer></script><script src="costumes.js?v=94" defer></script><script src="characters.js?v=95" defer></script><script src="artwork.js?v=94" defer></script><script src="skill-fx.js?v=94" defer></script><script src="shop.js?v=94" defer></script><script src="god-cards.js?v=94" defer></script><script src="tables-scene.js?v=99" defer></script><script src="tables-ui.js?v=99" defer></script><script src="reward-ads.js?v=101" defer></script></body></html>
 
 
 
