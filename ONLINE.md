@@ -6,7 +6,7 @@
 - Đồ họa: nhân vật thú 3D có tay, chân và ghế; 20 bộ trang phục dựng bằng hình học Three.js.
 - Cửa hàng online: 6 Thần Bài hạng D–S, 20 skin, nâng từ 1 lên 5 ô trang bị bằng xu; mua hàng xử lý trong MongoDB transaction.
 - Thần Bài **Đỗ Thánh** trao đổi lá đích đang ở tay đối thủ thay vì sinh ra lá mới, luôn bảo toàn 52 lá.
-- Tài khoản khách lưu trong `sessionStorage`, nên hai thiết bị/tab là hai phiên độc lập.
+- Trong AUTH_MODE=guest, tài khoản khách lưu trong sessionStorage. Production hiện yêu cầu Facebook; hai tab cùng cookie là cùng tài khoản, không phải hai người chơi độc lập.
 
 ## Yêu cầu
 Node.js từ 22 trở lên; MongoDB Atlas hỗ trợ transaction (replica set); biến `MONGODB_URI` trong Vercel.
@@ -52,3 +52,4 @@ GitHub Actions chạy Node.js 22 và 24:
 `server-test.cjs`, `online-test.cjs`, `ui-test.cjs`, `room-list-test.cjs`, `skills-test.cjs`, `shop-test.cjs`, `server-integration-test.cjs`.
 
 Bài `server-integration-test.cjs` chạy **MongoDB giả lập trong bộ nhớ**, không kiểm chứng được mật khẩu mạng Atlas và không thay thế kiểm thử bốn thiết bị thật.
+

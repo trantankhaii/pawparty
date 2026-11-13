@@ -27,6 +27,7 @@ function target(seat){
 function render(){
  if(!room)return;
  const g=room.game,active=room.status==='playing';
+ selected=selected.filter(card=>active&&g.hand.includes(card));
  window.PawScene?.sync(g.hand,selected);
  window.PawScene?.setTable(g.tableHistory);
  $('#tableComboLabel').textContent=window.PawEffects?.label(g.tableHistory.at(-1))||'';
@@ -157,4 +158,5 @@ $('#end').addEventListener('cancel',event=>event.preventDefault());
 window.localTargetChange=()=>target(Number($('#target').value));
 $('#target').onchange=window.localTargetChange;
 })();
+
 

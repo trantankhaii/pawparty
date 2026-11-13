@@ -27,3 +27,10 @@ html:is(:fullscreen,:-webkit-full-screen) #game{height:100dvh;min-height:0}
  #game .player:first-child{left:max(8px,env(safe-area-inset-left))}
  #game .player:nth-child(3){right:max(8px,env(safe-area-inset-right))}
 }
+
+/* Touch gestures select one or many cards; never scroll the document during a card sweep. */
+#hand .card{touch-action:none;user-select:none;-webkit-user-select:none}
+#hand .card.gesture-preview{border-color:#d5f579;box-shadow:0 0 14px #d5f57988;translate:0 -8px}
+
+/* V10 puzzle game intentionally scrolls inside its own overlay on mobile. */
+#puzzleArena .puzzle-table{min-height:0}#puzzleArena .puzzle-hand .playing-card{touch-action:manipulation}

@@ -64,6 +64,10 @@ process.env.MONGODB_URI='mongodb://mockhost:27017';
 process.env.MONGODB_DB_NAME='pawparty_integration_test';
 // Integration fixtures explicitly run guest-mode transactions regardless of deploy-time AUTH_MODE.
 process.env.AUTH_MODE='guest';
+// The mocked integration server is deliberately not a production deployment.
+// Vercel sets VERCEL_ENV=production during build, but this isolated test fixture
+// must exercise guest mode without weakening the real server production guard.
+process.env.VERCEL_ENV='';
 const prev=Module.prototype.require;
 Module.prototype.require=function(id){return id==='mongodb'?{MongoClient}:prev.apply(this,arguments)};
 const G=require('./game.cjs');const initialDeal=G.deal;G.deal=(starter)=>{let game;do{game=initialDeal(starter)}while(game.hands.some(hand=>G.R.instant(hand)));return game};
@@ -125,6 +129,11 @@ async function main(){
   assert(!JSON.stringify(other).includes('revealedCards'));
   const replay=await success('POST','/api/skills/use',{id:roomId,expectedRevision:rev,skillId:'peek_cards',targetSeat:1,actionId:'integration-skill-0001'},auth[0]);
   assert.equal(replay.replayed,true);
+  assert.equal(state().game.skillState.used[0].peek_cards,1);
+  // Public animation events are bounded; receipts must survive their eviction.
+  state().game.events=[];
+  const oldRetry=await success('POST','/api/skills/use',{id:roomId,expectedRevision:rev,skillId:'peek_cards',targetSeat:1,actionId:'integration-skill-0001'},auth[0]);
+  assert.equal(oldRetry.replayed,true);
   assert.equal(state().game.skillState.used[0].peek_cards,1);
   const forbidden=await call('POST','/api/inventory/equip-skin',{skinId:'gamer_hoodie',expectedInventoryVersion:2},auth[0]);
   assert.equal(forbidden.status,409);
@@ -246,17 +255,14 @@ async function main(){
   assert.equal((await success('GET','/api/ads/config')).enabled,false);
   process.env.ADSENSE_CLIENT='ca-pub-0000000000000000';
   process.env.ADSENSE_REWARDED_ENABLED='true';
-  const {ticket}=await success('POST','/api/ads/begin',{},auth[0]);
-  assert.equal((await call('POST','/api/ads/claim',{ticket},auth[0])).status,400);
-  assert.equal((await call('POST','/api/ads/claim',{ticket},auth[1])).status,400);
-  maps.users.get(ownerId).adRewards.issuedAt=Date.now()-6000;
   const amount=await wallet();
-  await success('POST','/api/ads/claim',{ticket},auth[0]);
-  await success('POST','/api/ads/claim',{ticket},auth[0]);
-  assert.equal(await wallet(),amount+1000);
+  assert.equal((await success('GET','/api/ads/config')).enabled,false);
+  assert.equal((await call('POST','/api/ads/begin',{},auth[0])).status,400);
+  assert.equal((await call('POST','/api/ads/claim',{ticket:'forged'},auth[0])).status,400);
+  assert.equal(await wallet(),amount);
   delete process.env.ADSENSE_CLIENT;
   delete process.env.ADSENSE_REWARDED_ENABLED;
-  console.log('PASS: shared bot wallet, server settlement, and one-time ad reward');
+  console.log('PASS: shared bot wallet and server settlement; unverified ad rewards stay disabled');
   // Fresh handler in Facebook-only mode: anonymous registration and every protected API must be rejected.
   process.env.AUTH_MODE='facebook';
   delete require.cache[require.resolve('./server.cjs')];
@@ -289,6 +295,26 @@ async function main(){
   assert.equal(authConfig.status,200);
   assert.equal(authConfig.data.required,true);
   console.log('PASS: Facebook-only backend blocks anonymous registration, game, profile, inventory and shop');
+  // A production deployment with a missing AUTH_MODE must never reopen guest access.
+  const accountCount=maps.users.size;
+  process.env.VERCEL_ENV='production';
+  process.env.AUTH_MODE='guest';
+  delete require.cache[require.resolve('./server.cjs')];
+  Module.prototype.require=function(id){return id==='mongodb'?{MongoClient}:prev.apply(this,arguments)};
+  const lockedProductionHandler=require('./server.cjs');
+  Module.prototype.require=prev;
+  let lockedStatus=0,lockedText='';
+  await lockedProductionHandler(
+    {method:'POST',url:'/api/register',headers:{host:'localhost'},socket:{remoteAddress:'127.0.0.1'},body:{name:'Guest bypass'}},
+    {writeHead(code){lockedStatus=code},end(data){lockedText=data||''},setHeader(){}}
+  );
+  assert.equal(lockedStatus,503);
+  assert.match(JSON.parse(lockedText).error,/Facebook/);
+  assert.equal(maps.users.size,accountCount);
+  delete process.env.VERCEL_ENV;
+  console.log('PASS: production fails closed when Facebook auth mode is missing');
   process.env.AUTH_MODE='guest';
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
+
+

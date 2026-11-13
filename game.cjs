@@ -1,8 +1,8 @@
-const vm=require('node:vm'),fs=require('node:fs'),{randomInt}=require('node:crypto');
-const sandbox={window:{}};vm.runInNewContext(fs.readFileSync(__dirname+'/rules.js','utf8'),sandbox);const R=sandbox.window.TLMN;
+const {randomInt}=require('node:crypto');
+const R=require('./rules.js');
 const fail=message=>{throw new Error(message)};
 const Skills=require('./skills.cjs');
-function deal(starter = -1){const deck=Array.from({length:52},(_,i)=>i);for(let i=51;i;i--){const j=randomInt(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}const hands=Array.from({length:4},(_,i)=>deck.slice(i*13,i*13+13).sort((a,b)=>a-b));const turn=starter<0 ? hands.findIndex(h=>h.includes(0)) : starter;return {hands,turn,last:turn,top:null,first:starter<0,passed:[],used:[[],[],[],[]],evidence:[null,null,null,null],discard:[],events:[],tableHistory:[],winner:null};}
+function deal(starter = -1,draw = randomInt){if(!Number.isInteger(starter)||starter < -1||starter > 3)fail('Ghế mở đầu không hợp lệ');const deck=Array.from({length:52},(_,i)=>i);for(let i=51;i;i--){const j=draw(i+1);[deck[i],deck[j]]=[deck[j],deck[i]]}const hands=Array.from({length:4},(_,i)=>deck.slice(i*13,i*13+13).sort((a,b)=>a-b));const turn=starter<0 ? hands.findIndex(h=>h.includes(0)) : starter;return {hands,turn,last:turn,top:null,first:starter<0,passed:[],used:[[],[],[],[]],evidence:[null,null,null,null],discard:[],events:[],tableHistory:[],winner:null};}
 function event(g,e){g.events.push({...e,id:(g.events.at(-1)?.id||0)+1});g.events=g.events.slice(-30)}
 function specialEffect(combo,previous){if(!combo)return null;const heo=previous&&previous.rank===12;const chopping=heo||previous?.type==='quad'||previous?.type==='pairs3';if(combo.type==='pairs4'&&chopping)return previous?.type==='quad'?'cut_quad':'cut_pig';if(combo.type==='quad'&&chopping)return previous?.type==='quad'?'cut_quad':heo?'cut_pig':'cut_combo';if(combo.type==='pairs3'&&heo)return 'cut_pig';if(combo.type==='quad')return 'four_kind';if(combo.type==='pairs4')return 'four_pairs';if(combo.type==='pairs3')return 'three_pairs';if(combo.type==='straight'&&combo.n>=7)return 'long_straight';if(combo.cards.includes(51))return 'heart_pig';return null;}
 function forceSkip(g,actor){

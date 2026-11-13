@@ -1,25 +1,37 @@
-# Paw Party v5
+# Paw Party — stabilization 0.9.5
 
-Mở index.html bằng Chrome/Edge hoặc mở bản một file PawParty-v5.html. Cảnh 3D cần Internet và WebGL. Đây là bản local chơi với 3 bot, chưa có Facebook Login hoặc multiplayer.
+Game Tiến lên miền Nam với bàn 3D, bot phía server, phòng online, 6 kỹ năng, shop và 20 trang phục. HTML/CSS/JavaScript, Three.js, Node và MongoDB; triển khai qua GitHub → Vercel.
 
-## Tiến lên miền Nam — quy ước bàn
-- Bộ hợp lệ: lẻ, đôi, sám cô, sảnh từ 3 lá (không chứa 2), tứ quý, 3/4 đôi thông.
-- Bộ cùng loại phải cùng số lá; so lá lớn nhất, chất bích < chuồn < rô < cơ.
-- Mỗi ván người có 3 bích mở bằng bộ chứa 3 bích. Bỏ lượt thì bỏ cả vòng; vòng mới khi lượt quay về người đánh cuối.
-- Ba đôi thông chặt một heo. Tứ quý chặt một/đôi heo hoặc ba đôi thông. Bốn đôi thông chặt một/đôi heo, tứ quý, ba đôi thông; được chặt ngoài lượt kể cả đã bỏ vòng. Bộ cùng loại lớn hơn chặt bộ nhỏ hơn.
-- Tới trắng: tứ quý heo, sảnh rồng 13 hạng, sáu đôi, năm đôi thông. Nếu nhiều người tới trắng, ưu tiên thứ tự ghế từ người dùng. Chưa áp dụng các biến thể tới trắng khác.
-- Hết bài đầu tiên kết thúc ván: thắng +3 lần cược, thua −1 lần. Không tính phạt thối, cóng hoặc chặt riêng. Đây là lựa chọn tính điểm của bàn, không phải mọi biến thể Tiến lên.
-- Tương tác nghịch chỉ diễn hoạt, không đổi/giấu/tiết lộ bài thật ở chế độ luật chuẩn.
+Đợt này dựa trên GitHub main 42ab435. Xem docs/PROJECT_AUDIT.md, GAME_DESIGN_DOCUMENT.md, DEVELOPMENT_ROADMAP.md, QA_REPORT.md và CHANGELOG.md.
 
-## Điều khiển
-Chạm từng lá để chọn nhiều lá, chạm lại để bỏ chọn. Nút Gợi ý chọn một bộ hợp lệ. Nút Bỏ chọn xóa lựa chọn. Khi có bốn đôi thông chặt hợp lệ, chọn đủ tám lá rồi nhấn Đánh bộ đã chọn ngay cả ngoài lượt.
+## Chạy và kiểm thử
+Node 22 hoặc 24. Cài thư viện với npm install. Sao chép .env.example thành .env, cấu hình database kiểm thử riêng rồi npm start. Không đưa secrets lên Git. Chế độ Facebook cần các biến trong FACEBOOK_SETUP.md.
 
-## Mobile và tay 3D
-Dải bài cuộn ngang trên điện thoại; hỗ trợ CSS màn hình dọc/ngang, safe area và chiều cao động. Hai tay thu vào mép quạt bài, ngón cong và ngón cái đặt phía trước. Quạt bài co theo tỷ lệ màn hình và lá được chọn nâng lên.
+- npm test: 12 bộ kiểm thử đơn vị/hợp đồng; MongoDB và Meta là mock.
+- npm run check: kiểm tra cú pháp JavaScript; không phải typecheck TypeScript.
+- npm run test:simulation: 10.000 ván seeded có kiểm tra bất biến.
+- npm run vercel-build: cú pháp → test → mô phỏng → xuất 24 tài nguyên công khai.
 
-## Kiểm chứng
-Kiểm thử tự động tổ hợp, sảnh sai, chặt, tới trắng, nhiều lá, bỏ vòng và 30 ván tự động đã qua. Cú pháp JavaScript đã qua. Chưa xác nhận trực quan trên thiết bị/trình duyệt thật. Xu localStorage chỉ là điểm thử nghiệm.
+Chưa có luyện tập offline: bot cũng dùng API, tài khoản và xu server. Tiến lên cần 4 ghế; ván đầu mở bằng 3♠, chơi lại người thắng mở. Ruleset pawparty-legacy-v1 chưa tính thối/cóng. Không đổi xu ra tiền.
 
-## v6 — tương tác và online
-Tương tác đã có chọn mục tiêu và tác dụng thật. Đã thêm server.cjs dùng MongoDB, giao diện online và server-test.cjs. Xem ONLINE.md để cấu hình Atlas. Các ghi chú v5 về tương tác chỉ diễn hoạt không còn áp dụng. Chưa test kết nối MongoDB thực tế hoặc chơi nhiều thiết bị; chưa deploy online.
+## Trạng thái phát hành
+Production có kết nối MongoDB và chế độ Facebook theo kiểm tra chỉ đọc ngày 2026-11-12. MongoDB cục bộ đã vượt kiểm thử giao dịch đồng thời và ván đầy đủ trong CI. Facebook OAuth thật, giao dịch Atlas khi lỗi mạng và 4 thiết bị cùng phòng vẫn chưa được xác minh. Nhánh stabilization chưa chứng nhận production; không merge trước khi đạt điều kiện trong docs/QA_TEST_PLAN.md.
 
+docs/MODE_PROPOSALS.md và SKILL_PROPOSALS.md chỉ là thiết kế, chưa phải tính năng dùng được.
+
+## CI với MongoDB thật
+GitHub Actions chạy trên Node.js 22/24, tự tạo một MongoDB 7 replica set cục bộ và thực hiện real-mongo-test.cjs. Kiểm thử bao gồm tranh ghế thứ tư, đánh trùng lượt, ván 4 người hoàn chỉnh, lấy lại phòng qua API, tái đấu và giao dịch xu đồng thời. Bản thử nghiệm vẫn chưa thay thế việc chơi bằng bốn trình duyệt thật với Facebook Login.
+
+## Khôi phục phòng sau tải lại trang
+Khi đang ở một phòng Tiến Lên, người chơi có thể tải lại trang; client thử lấy phòng đang hoạt động từ phiên đăng nhập hiện có để trở lại bàn. Liên kết mời trùng phòng hiện tại cũng được khôi phục; liên kết tới phòng khác và các chế độ bàn phụ giữ luồng riêng. Đã vượt kiểm thử Chromium với bốn phiên trình duyệt và MongoDB cục bộ, gồm một giao diện mobile giả lập; chưa xác nhận Facebook OAuth thật hoặc điện thoại vật lý.
+
+## Kiểm thử trình duyệt
+GitHub Actions run 43154856215 đã chạy thành công Playwright Chromium: bốn phiên độc lập, tạo/vào phòng online, đánh bài, đồng bộ trạng thái và reload phòng trên desktop cùng mobile emulation. Bài này cô lập phần dựng cảnh 3D để đo riêng luồng UI/multiplayer. Trước khi phát hành vẫn cần kiểm thử WebGL trên điện thoại thật, Meta Login với tài khoản thật và Atlas staging khi mất kết nối.
+
+
+## Kết quả mới: ván online và mất mạng
+GitHub Actions [run 43173836888](https://github.com/trantankhaii/pawparty/actions/runs/43173836888) đã kiểm thử bốn người chơi Chromium đánh hết ván bằng nút giao diện, xác định thắng, cộng/trừ xu và đồng ý tái đấu. [Run 43174471761](https://github.com/trantankhaii/pawparty/actions/runs/43174471761) tiếp tục xác minh mất mạng tạm thời ở một client trong khi người khác đánh tiếp, khôi phục đúng trạng thái và hoàn thành ván. Node 22/24, 13 bộ test, 10.000 ván giả lập và MongoDB 7 cục bộ đều đạt. Test trình duyệt cô lập bộ dựng cảnh GPU; chưa phải kiểm thử WebGL trên điện thoại thật, Facebook OAuth thật hoặc Atlas failover. PR #8 vẫn là Draft; production chưa thay đổi.
+
+
+## Server khởi động lại giữa ván
+[CI 43175356003](https://github.com/trantankhaii/pawparty/actions/runs/43175356003) đã xác minh bốn phiên Chromium giữ đúng trạng thái và bài riêng sau khi tắt/mở lại tiến trình Node của game với MongoDB cục bộ. Người chơi tiếp tục đánh trọn ván, trả thưởng và tái đấu. Đây chưa phải kiểm thử lỗi máy chủ Vercel theo vùng hoặc failover MongoDB Atlas thật.
