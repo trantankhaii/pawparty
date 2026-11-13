@@ -140,6 +140,33 @@ async function main(){
  }
  const owner=await openPage(contexts[0],base+'/');
  pages.push(owner);
+ // V10: browser-level proof that puzzle is a genuine playable lobby mode.
+ assert.equal(await owner.locator('[data-launch-mode]').count(),8,'Eight live mode entry points');
+ await owner.locator('#puzzleOpen').click();
+ assert.equal(await owner.locator('#puzzleArena').isVisible(),true);
+ assert.equal(await owner.locator('#puzzlePlay').isDisabled(),true);
+ const solution=await owner.evaluate(()=>window.PawPuzzles.solve(0));
+ assert.equal(solution.length,2,'First puzzle has two rounds');
+ for(const cards of solution){
+  for(const id of cards)await owner.locator('#puzzleHand [data-card="'+id+'"]').click({force:true});
+  await owner.locator('#puzzlePlay').click({force:true});
+ }
+ assert.equal(await owner.locator('#puzzleArena').getAttribute('data-state'),'win');
+ await owner.locator('#puzzleNext').click();
+ assert.match(await owner.locator('#puzzleTitle').textContent(),/Giữ quân chủ lực/);
+ const trap=await owner.evaluate(()=>{
+  const P=window.PawPuzzles,state=P.start(1);
+  return P.legal(1,state).find(m=>P.play(1,state,m.cards).stuck).cards;
+ });
+ for(const id of trap)await owner.locator('#puzzleHand [data-card="'+id+'"]').click({force:true});
+ await owner.locator('#puzzlePlay').click({force:true});
+ assert.equal(await owner.locator('#puzzleArena').getAttribute('data-state'),'loss');
+ await owner.locator('#puzzleRetry').click();
+ await owner.locator('#puzzleHint').click();
+ assert.match(await owner.locator('#puzzleMessage').textContent(),/Gợi ý/);
+ await owner.locator('#puzzleClose').click();
+ assert.equal(await owner.locator('#puzzleArena').isVisible(),false);
+ // Existing online E2E must still work unchanged after the new game mode.
  await owner.locator('#online').click();
  await owner.locator('[data-room-tab="create"]').click();
  await owner.locator('#onlineName').fill('Owner browser');
