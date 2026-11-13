@@ -64,3 +64,7 @@ V2 follow-up commit 5b0171fe962d62bd221f73daa80fff86492fa71f changes render() to
 
 ## V2 Sprint 2 — Three.js card mesh reuse
 Scene hand sync now retains meshes across selection and hand changes (commits f40ed8c, eee0295). `scene-mesh-test.cjs` runs the actual sync function in a minimal mesh harness: no allocations on selection, existing card identity retained, one allocation for one new card, and fan X positions correct. This is a logic/resource regression, **not a GPU performance measurement**. CI runs on Node 22/24 are the acceptance gate; physical WebGL FPS, card-to-hand contact, character IK and memory profiling remain unverified.
+
+
+## V10 challenge-mode acceptance evidence (2026-11-13)
+Added `puzzle-core-test.cjs` (5 solvable puzzles, no duplicated physical cards across own hand/threats, invalid move refusal, and four intentional strategic traps). Extended `tests/browser-e2e.cjs` to select the actual lobby puzzle, win chapter 1 via UI card taps, unlock chapter 2, encounter strategic defeat, retry, use solver-based hint, and return to existing online flow. `server.cjs` static whitelist and `build.cjs` include the two new browser scripts. Production OAuth, real handheld device and WebGL FPS cannot be inferred from this test. CI results must be checked independently before release.

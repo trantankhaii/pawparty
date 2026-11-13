@@ -55,3 +55,12 @@
 - New V2 design/technical documents for gameplay, animation, lobby and 12 candidate game modes plus five original mechanics. These are **not shipped modes**.
 
 - V2 follow-up: reconcile unchanged online hand nodes instead of destroying/recreating every 1.2s; retain touch targets and selection state. Browser regression verifies card DOM identity after polling.
+
+
+## 2026-11-13 — Paw Party V10 feature branch (not automatically production)
+- Added `puzzle-core.js`: five deterministic, solver-verified multi-wave Tiến lên challenges. Genuine success/failure paths require preserving high combinations. The rule engine is shared with multiplayer.
+- Added `puzzle.js` plus responsive puzzle arena: select cards, attack, hint, retry, advance, local completion unlock and victory/failure feedback. No wagering, no backend wallet mutation.
+- Redesigned lobby mode discovery with eight interactive cards that open real game modes; existing seven online modes are **not misrepresented as new**.
+- Bumped CSS and new JS cache URLs; added puzzle assets to public build and local server static whitelist.
+- Added `puzzle-core-test.cjs` plus real Chromium E2E for puzzle win, trap, hint, retry and return to online.
+- Branch/PR #8. Do not assert production, phone WebGL performance, or Facebook login validation from tests alone.

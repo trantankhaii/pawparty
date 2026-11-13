@@ -26,3 +26,7 @@ Scores 1–5: F fun, U uniqueness, D depth, R replay, M mobile, C code reuse. Co
 5. **Lời nguyền công khai** — one seeded, disclosed rule modifier applies equally to all players for exactly one round.
 
 All five are **concepts** and must not be presented as selectable shipped modes. First mode to prototype should be an offline, solver-verified **Thử thách thế bài**, reusing TLMN without duplicating rules. No new mode was shipped in the first V2 code change.
+
+
+## V10 implemented — Thử thách thế bài (2026-11-13)
+The first genuinely new playable mode is now implemented on feature branch `feature/studio-stabilization-20261111`: five deterministic, replayable single-player puzzles, with independent threats from a unique 52-card deck, click-to-select hand, progression unlock, retry, tier labels and solver-backed hints. Every move uses `TLMN.choices` / `TLMN.beats`; `puzzle-core-test.cjs` verifies solvability, card uniqueness, invalid-play rejection and intentionally losing alternatives in advanced stages. `puzzle.js` provides the real browser UI. No fabricated online opponents, XP, coins, server rewards, ranked ladder or persistence to a player account is claimed; local chapter progress uses localStorage. Existing online modes remain existing modes, merely surfaced from the lobby. Other concepts above are still concepts.

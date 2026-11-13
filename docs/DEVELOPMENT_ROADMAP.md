@@ -46,3 +46,7 @@ Local Node process restart during a four-browser room is now tested and green (r
 
 ## V2 Sprint 1 (2026-11-12)
 First reversible implementation in PR #8: touch gesture selection, multi-card sweep, regression test. CI and physical-device gates remain explicit. Next: verify CI, test overlapping cards and rapid tap/swipe on real devices, fix polling-induced hand re-render, then tackle animation event sequencing. New modes/lobby/IK should not be shipped before core interaction is verified.
+
+
+## V10 playable-content milestone
+Implemented a real solo puzzle mode in `puzzle-core.js`/`puzzle.js` with five solver-verified challenges; new eight-card lobby mode launcher routes to seven *existing* online modes. Browser/CI checks are mandatory before deployment. Next creative work should prioritize (a) timed challenge variant only if server-independent fair scoring can be verified, (b) full saloon lobby 3D only with measured GPU budgets and practical device fallbacks, (c) table animation event timelines with cancel/replay continuity, (d) social systems that respect Meta friend permissions, (e) authoritative anti-abuse and economy audits. The rest of V2 studio ambition is **not implemented** by this milestone.
